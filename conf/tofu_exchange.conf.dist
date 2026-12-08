@@ -1,0 +1,46 @@
+[worldserver]
+
+###################################################################################################
+# wow-tofuworld-exchange (mod-tofu-exchange)
+#
+# Bond broker Gizzlo Coinwhistle <Bond Broker>, creature entry 900080. Every key here is read at startup and again on .reload config (in-game chat or the worldserver console), with no rebuild or restart.
+#
+# Bond prices, payouts, names, and durations are in the module SQL (tools/generate_bonds.py), not here: the face value is the unmatured item's BuyPrice and each payout is the result item's vendor SellPrice.
+# Each term rolls once when a bond matures: 1 to FullChance pays in full (the matured certificate), the next DefaultChance numbers default (the defaulted certificate, 50% back), and the rest are worthless. FullChance + DefaultChance must be at most 100, or that term uses the defaults below.
+###################################################################################################
+
+#    TofuExchange.Enable
+#        Description: Gizzlo sells bonds. 0 shows his closed text and sells nothing. Bonds already in the world mature either way.
+#        Default:     0
+
+TofuExchange.Enable = 0
+
+#    TofuExchange.Bond.MaxPerTerm
+#        Description: Unmatured bonds of one term (all four amounts together) that may exist in the world at once. Gizzlo refuses to sell more while that many exist. GM-spawned bonds count.
+#        Default:     3
+
+TofuExchange.Bond.MaxPerTerm = 3
+
+#    TofuExchange.Bond.Term3Day.FullChance
+#    TofuExchange.Bond.Term3Day.DefaultChance
+#        Description: Kirin Tor Treasury Note (3 days, low risk), percent. Worthless = 100 - FullChance - DefaultChance.
+#        Default:     90, 7
+
+TofuExchange.Bond.Term3Day.FullChance = 90
+TofuExchange.Bond.Term3Day.DefaultChance = 7
+
+#    TofuExchange.Bond.Term7Day.FullChance
+#    TofuExchange.Bond.Term7Day.DefaultChance
+#        Description: Steamwheedle Cartel Bond (7 days, medium risk), percent.
+#        Default:     85, 10
+
+TofuExchange.Bond.Term7Day.FullChance = 85
+TofuExchange.Bond.Term7Day.DefaultChance = 10
+
+#    TofuExchange.Bond.Term14Day.FullChance
+#    TofuExchange.Bond.Term14Day.DefaultChance
+#        Description: Venture Co. Opportunity Bond (14 days, high risk), percent.
+#        Default:     80, 12
+
+TofuExchange.Bond.Term14Day.FullChance = 80
+TofuExchange.Bond.Term14Day.DefaultChance = 12
