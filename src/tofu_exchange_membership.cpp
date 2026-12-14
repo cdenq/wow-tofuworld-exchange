@@ -3,7 +3,7 @@
  *
  * Membership (both products): joining at Gizzlo takes the week's premium (by the character's level bracket at payment) and starts a 7-day real-time period (the club also gets that bracket's rebate cap). At the deadline the premium is taken again (renewal) and the next period runs from the old deadline; a deadline missed while offline is handled at login, one payment per missed week, stopping at the first payment the character cannot afford. Cancel stops renewal without a refund; the period runs out and the membership ends. Every payment, failed renewal, and end sends a mail. Lifetime weeks paid are kept forever.
  * Member Exclusive (each product counts its own weeks): on each payment, with N = weeks paid before it, N% chance of Landro's Pet Box (50301) and N/2% chance of Landro's Gift Box (54218), rolled independently, mailed separately.
- * Rebate: PlayerScript::OnPlayerBeforeDurabilityRepair fires before the core repairs (one item or Repair All) with the final discount and the guild-bank flag, but no cost and no after-repair hook exists. So the module computes each damaged item's cost with the core's own formula (Player::DurabilityRepair) and, on the player's next update, rebates the items now at full durability: the core restores an item only when its charge (own gold or guild bank) succeeded. The rebate is mailed at once, limited by the period's cap.
+ * Rebate: PlayerScript::OnPlayerBeforeDurabilityRepair fires before the core repairs (one item or Repair All) with the final discount and the guild-bank flag, but no cost and no after-repair hook exists. So the module computes each damaged item's cost with the core's own formula (Player::DurabilityRepair) and, on the player's next update, rebates the items now at full durability: the core restores an item only when its charge (own gold or guild bank) succeeded. The rebate is mailed at once, limited by the period's cap; a cap of 0 means no cap.
  * State: acore_characters.tofu_exchange_membership (key guid and product), loaded once at startup into memory and written on every change. Bots never talk to Gizzlo, so they never have a row; their repairs leave after one map lookup.
  */
 
@@ -32,6 +32,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <limits>
 #include <mutex>
 #include <string>
 #include <unordered_map>
@@ -74,14 +75,14 @@ namespace TofuExchange::Club
         char const* fullName;                          // used in the join confirm box
         char const* joinLabel;                         // "<joinLabel> <premium> a week."
         char const* welcome;                           // Gizzlo's whisper on joining
-        char const* covered;                           // the payment mail's coverage sentence (the club adds its cap)
+        char const* covered;                           // the payment mail's coverage sentence (the club adds its cap, or "in full" with no cap)
         char const* guarantee;                         // the payment mail's last line before the signature
         bool hasCap;
     };
 
     ProductInfo const PRODUCT[PRODUCTS] =
     {
-        { TEXT_CLUB, "Repair Rebate Club", "Rebate", "rebate club", "Repair Rebate Club", "Repair Rebate Club membership", "the Coinwhistle Repair Rebate Club", "Join the club for", "Welcome to the club, $n! Your repairs are covered for the next 7 days.", "Your repairs are covered for the next 7 days, up to ", "Every copper you hand a blacksmith comes straight back to you. That is the Steamwheedle guarantee!", true },
+        { TEXT_CLUB, "Repair Rebate Club", "Rebate", "rebate club", "Repair Rebate Club", "Repair Rebate Club membership", "the Coinwhistle Repair Rebate Club", "Join the club for", "Welcome to the club, $n! Your repairs are covered for the next 7 days.", "Your repairs are covered for the next 7 days", "Every copper you hand a blacksmith comes straight back to you. That is the Steamwheedle guarantee!", true },
         { TEXT_ASSURANCE, "Steamwheedle Afterlife Assurance", "Assurance", "afterlife assurance", "Afterlife Assurance", "Afterlife Assurance policy", "Steamwheedle Afterlife Assurance", "Buy a policy for", "Welcome aboard, $n! The Cartel has your spirit covered for the next 7 days.", "Should you meet an untimely end in the next 7 days, just tell a spirit healer you're covered.", "Walking is for the living. That is the Steamwheedle guarantee!", false },
     };
 
@@ -101,7 +102,7 @@ namespace TofuExchange::Club
         bool exchangeEnable = false;
         std::array<ProductConf, PRODUCTS> product =
         { {
-            { false, { 1, 5, 15, 30, 75 }, { 10, 50, 150, 300, 750 } },
+            { false, { 1, 5, 15, 30, 75 }, { 0, 0, 0, 0, 0 } },
             { false, { 1, 3, 8, 15, 25 }, { 0, 0, 0, 0, 0 } },
         } };
     };
@@ -119,7 +120,7 @@ namespace TofuExchange::Club
         uint32 periodEnd = 0;                          // unix time; 0 = not a member now
         uint32 weeksPaid = 0;
         uint32 premium = 0;                            // copper paid for the current period
-        uint32 cap = 0;                                // copper of rebates the current period allows
+        uint32 cap = 0;                                // copper of rebates the current period allows; 0 = no cap (the club)
         uint32 rebated = 0;                            // copper rebated in the current period
         std::vector<PendingRepair> pending;            // repairs waiting for the next update
         bool pendingGuildBank = false;
@@ -297,14 +298,14 @@ namespace TofuExchange::Club
         CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
         player->SaveGoldToDB(trans);
         SaveRow(trans, p, m);
-        std::string covered = info.hasCap ? std::string(info.covered) + Money(cap) + "." : std::string(info.covered);
+        std::string covered = !info.hasCap ? std::string(info.covered) : cap ? std::string(info.covered) + ", up to " + Money(cap) + "." : std::string(info.covered) + ", in full.";
         SendMail(trans, player, std::string(info.mailPrefix) + ": Payment Received", "Greetings, " + name + "!\n\nGizzlo Coinwhistle here, confirming that your weekly membership fee of " + Money(premium) + " has been collected. " + covered + "\n\nWeeks as a member: " + std::to_string(m.weeksPaid) + ".\n\n" + info.guarantee + "\n\nYour friend in finance,\nGizzlo", 0, {});
         if (!gifts.empty())
             SendMail(trans, player, "Member Exclusive: A Gift from Gizzlo", name + ",\n\nAs a thank-you for " + std::to_string(weeksBefore) + " weeks of loyal membership, the Cartel has authorized a Member Exclusive gift, attached. Do not ask where it came from. Booty Bay customs certainly did not.\n\nGizzlo", 0, gifts);
         CharacterDatabase.CommitTransaction(trans);
         PutMember(p, m);
 
-        LOG_INFO("module", "mod-tofu-exchange: {} ({}): {} {} paid {} (level {}, cap {}), week {}, period ends {}; gift roll pet {}% {}, gift {} {}.", name, m.guid, info.logName, renewal ? "renewal" : "join", Money(premium), uint32(player->GetLevel()), Money(cap), m.weeksPaid, m.periodEnd, std::min<uint32>(weeksBefore, 100), petBox ? "won" : "no", Percent(weeksBefore), giftBox ? "won" : "no");
+        LOG_INFO("module", "mod-tofu-exchange: {} ({}): {} {} paid {} (level {}, cap {}), week {}, period ends {}; gift roll pet {}% {}, gift {} {}.", name, m.guid, info.logName, renewal ? "renewal" : "join", Money(premium), uint32(player->GetLevel()), info.hasCap && !cap ? std::string("none") : Money(cap), m.weeksPaid, m.periodEnd, std::min<uint32>(weeksBefore, 100), petBox ? "won" : "no", Percent(weeksBefore), giftBox ? "won" : "no");
         return true;
     }
 
@@ -427,7 +428,8 @@ namespace TofuExchange::Club
         if (!paid)
             return;
 
-        uint32 left = m.cap > m.rebated ? m.cap - m.rebated : 0;
+        bool capped = m.cap != 0;                      // 0 = no cap
+        uint32 left = !capped ? paid : m.cap > m.rebated ? m.cap - m.rebated : 0;
         uint32 amount = std::min(paid, left);
         if (!amount)
         {
@@ -435,17 +437,26 @@ namespace TofuExchange::Club
             return;
         }
 
-        m.rebated += amount;
-        uint32 leftAfter = m.cap - m.rebated;
-        std::string first = amount == paid ? "Your repair bill of " + Money(amount) + " is covered, as promised." : "Your repair bill was " + Money(paid) + ". I've covered " + Money(amount) + ", which uses up this week's coverage of " + Money(m.cap) + ".";
-        std::string body = first + " Coverage left this week: " + Money(leftAfter) + " of " + Money(m.cap) + ".\n\nGizzlo";
+        m.rebated = amount > std::numeric_limits<uint32>::max() - m.rebated ? std::numeric_limits<uint32>::max() : m.rebated + amount;
+        uint32 leftAfter = capped ? m.cap - m.rebated : 0;
+        std::string body;
+        if (!capped)
+            body = "Your repair bill of " + Money(amount) + " is covered, as promised.\n\nGizzlo";
+        else
+        {
+            std::string first = amount == paid ? "Your repair bill of " + Money(amount) + " is covered, as promised." : "Your repair bill was " + Money(paid) + ". I've covered " + Money(amount) + ", which uses up this week's coverage of " + Money(m.cap) + ".";
+            body = first + " Coverage left this week: " + Money(leftAfter) + " of " + Money(m.cap) + ".\n\nGizzlo";
+        }
 
         CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
         SaveRow(trans, P_CLUB, m);
         SendMail(trans, player, "Repair Rebate: " + Money(amount), body, amount, {});
         CharacterDatabase.CommitTransaction(trans);
         PutMember(P_CLUB, m);
-        LOG_INFO("module", "mod-tofu-exchange: {} ({}): repair of {} ({}) rebated {}, {} of {} left this week.", player->GetName(), guid, Money(paid), guildBank ? "guild bank" : "own gold", Money(amount), Money(leftAfter), Money(m.cap));
+        if (capped)
+            LOG_INFO("module", "mod-tofu-exchange: {} ({}): repair of {} ({}) rebated {}, {} of {} left this week.", player->GetName(), guid, Money(paid), guildBank ? "guild bank" : "own gold", Money(amount), Money(leftAfter), Money(m.cap));
+        else
+            LOG_INFO("module", "mod-tofu-exchange: {} ({}): repair of {} ({}) rebated {}, no cap.", player->GetName(), guid, Money(paid), guildBank ? "guild bank" : "own gold", Money(amount));
     }
 
     void ShowPage(Player* player, Creature* creature, uint32 p)
@@ -462,7 +473,7 @@ namespace TofuExchange::Club
         Member m;
         bool known = GetMember(p, player->GetGUID().GetCounter(), m);
         bool active = known && m.periodEnd > now;
-        std::string feeLine = info.hasCap ? "Your fee: " + Money(premium) + " a week, covering up to " + Money(cap) + " in repairs." : "Your fee: " + Money(premium) + " a week.";
+        std::string feeLine = !info.hasCap ? "Your fee: " + Money(premium) + " a week." : cap ? "Your fee: " + Money(premium) + " a week, covering up to " + Money(cap) + " in repairs." : "Your fee: " + Money(premium) + " a week, covering all your repairs.";
 
         if (active)
         {
@@ -471,7 +482,7 @@ namespace TofuExchange::Club
                 AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Status: member, renews in " + Remaining(m.periodEnd, now) + " for " + Money(premium) + ".", showSender, 0);
             else
                 AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Status: canceled, coverage ends in " + Remaining(m.periodEnd, now) + ".", showSender, 0);
-            if (info.hasCap)
+            if (info.hasCap && m.cap)
                 AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Coverage left this week: " + Money(left) + " of " + Money(m.cap) + ".", showSender, 0);
             std::string weeks = "Weeks as a member: " + std::to_string(m.weeksPaid) + ". " + (m.autorenew ? "Next renewal" : "If you renew, next") + " gift odds: Pet Box " + Percent(m.weeksPaid * 2) + ", Gift Box " + Percent(m.weeksPaid) + ".";
             AddGossipItemFor(player, GOSSIP_ICON_CHAT, weeks, showSender, 0);
@@ -551,7 +562,8 @@ namespace TofuExchange::Club
         }
         ProductConf const& club = conf.product[P_CLUB];
         ProductConf const& assurance = conf.product[P_ASSURANCE];
-        LOG_INFO("module", "mod-tofu-exchange: repair rebate club {} (premium/cap gold {}/{}, {}/{}, {}/{}, {}/{}, {}/{}).", conf.exchangeEnable && club.enable ? "enabled" : "disabled", club.premiumGold[0], club.capGold[0], club.premiumGold[1], club.capGold[1], club.premiumGold[2], club.capGold[2], club.premiumGold[3], club.capGold[3], club.premiumGold[4], club.capGold[4]);
+        auto capText = [&club](uint32 i) { return club.capGold[i] ? std::to_string(club.capGold[i]) : std::string("none"); };
+        LOG_INFO("module", "mod-tofu-exchange: repair rebate club {} (premium/cap gold {}/{}, {}/{}, {}/{}, {}/{}, {}/{}).", conf.exchangeEnable && club.enable ? "enabled" : "disabled", club.premiumGold[0], capText(0), club.premiumGold[1], capText(1), club.premiumGold[2], capText(2), club.premiumGold[3], capText(3), club.premiumGold[4], capText(4));
         LOG_INFO("module", "mod-tofu-exchange: afterlife assurance {} (premium gold {}, {}, {}, {}, {}).", conf.exchangeEnable && assurance.enable ? "enabled" : "disabled", assurance.premiumGold[0], assurance.premiumGold[1], assurance.premiumGold[2], assurance.premiumGold[3], assurance.premiumGold[4]);
     }
 

@@ -66,7 +66,7 @@ TofuExchange.Education.Enable = 0
 ###################################################################################################
 # Coinwhistle Repair Rebate Club (Gizzlo's weekly membership; src/tofu_exchange_membership.cpp)
 #
-# Joining takes the week's premium; every repair (own gold or guild bank) is mailed back right away, up to the week's cap. The premium is taken again at each 7-day deadline until the character cancels or cannot pay. Brackets by character level at payment: 1to29, 30to59, 60to69, 70to79, 80. Amounts in whole gold.
+# Joining takes the week's premium; every repair (own gold or guild bank) is mailed back right away, up to the week's cap (none by default). The premium is taken again at each 7-day deadline until the character cancels or cannot pay. Brackets by character level at payment: 1to29, 30to59, 60to69, 70to79, 80. Amounts in whole gold.
 # While the club is off (either switch 0), Gizzlo hides it, repairs are not rebated, and no premium is taken; deadlines that pass in that time are handled when it is turned back on.
 ###################################################################################################
 
@@ -87,14 +87,14 @@ TofuExchange.Rebate.Premium.70to79 = 30
 TofuExchange.Rebate.Premium.80 = 75
 
 #    TofuExchange.Rebate.Cap.<bracket>
-#        Description: Most gold rebated in one paid week (the bracket at payment time).
-#        Default:     10, 50, 150, 300, 750
+#        Description: Most gold rebated in one paid week (the bracket at payment time). 0 = no cap: every repair is rebated in full, and Gizzlo's page and mails say so. A new value applies from each member's next payment.
+#        Default:     0, 0, 0, 0, 0
 
-TofuExchange.Rebate.Cap.1to29 = 10
-TofuExchange.Rebate.Cap.30to59 = 50
-TofuExchange.Rebate.Cap.60to69 = 150
-TofuExchange.Rebate.Cap.70to79 = 300
-TofuExchange.Rebate.Cap.80 = 750
+TofuExchange.Rebate.Cap.1to29 = 0
+TofuExchange.Rebate.Cap.30to59 = 0
+TofuExchange.Rebate.Cap.60to69 = 0
+TofuExchange.Rebate.Cap.70to79 = 0
+TofuExchange.Rebate.Cap.80 = 0
 
 ###################################################################################################
 # Steamwheedle Afterlife Assurance (Gizzlo's weekly membership; src/tofu_exchange_membership.cpp, spirit healer option in src/tofu_exchange_assurance.cpp)

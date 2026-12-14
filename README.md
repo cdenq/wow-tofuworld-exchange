@@ -17,7 +17,7 @@ Gizzlo Coinwhistle <Financial Services> (creature 900080, model of Viznik Goldgr
 A weekly per-character membership sold by Gizzlo (`src/tofu_exchange_membership.cpp`, off unless `TofuExchange.Rebate.Enable = 1`).
 
 - Joining takes the week's premium (by level bracket at payment: 1g, 5g, 15g, 30g, 75g for levels 1 to 29, 30 to 59, 60 to 69, 70 to 79, 80). Every 7 days the premium is taken again from the old deadline; deadlines missed while offline are paid at login, one per week, stopping at the first one the character cannot afford. Cancel stops renewal without a refund.
-- Every repair (own gold or guild bank) is mailed back right away, up to the week's cap (10g, 50g, 150g, 300g, 750g by bracket). The repair hook fires before the core repairs and carries no cost, so the module computes each item's cost with the core's formula and rebates the items that end at full durability (the core restores an item only when its charge succeeded).
+- Every repair (own gold or guild bank) is mailed back right away, in full: `TofuExchange.Rebate.Cap.<bracket>` is 0 (no cap) by default; a value above 0 caps the gold rebated in one paid week. The repair hook fires before the core repairs and carries no cost, so the module computes each item's cost with the core's formula and rebates the items that end at full durability (the core restores an item only when its charge succeeded).
 - Each payment rolls a Member Exclusive mail: N% Landro's Pet Box and N/2% Landro's Gift Box, N = weeks paid before it.
 - State: `acore_characters.tofu_exchange_membership` (product 1), loaded at startup. Gizzlo's first page shows the club option; its page is npc_text 900077 with live status lines built by the script.
 
