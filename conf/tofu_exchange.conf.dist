@@ -46,6 +46,18 @@ TofuExchange.Bond.VentureCo.FullChance = 25
 TofuExchange.Bond.VentureCo.DefaultChance = 50
 
 ###################################################################################################
+# Education (Gizzlo's vendor window: the Tome of the Grand Master items of mod-tofu-profession-tomes)
+#
+# The list is npc_vendor of creature 900080 (module SQL tofu_exchange_2026_12_14_05_education_vendor); each tome costs its item BuyPrice.
+###################################################################################################
+
+#    TofuExchange.Education.Enable
+#        Description: Gizzlo's hub shows Education, which opens his vendor window (also needs TofuExchange.Enable = 1).
+#        Default:     0
+
+TofuExchange.Education.Enable = 0
+
+###################################################################################################
 # Coinwhistle Repair Rebate Club (Gizzlo's weekly membership; src/tofu_exchange_membership.cpp)
 #
 # Joining takes the week's premium; every repair (own gold or guild bank) is mailed back right away, up to the week's cap. The premium is taken again at each 7-day deadline until the character cancels or cannot pay. Brackets by character level at payment: 1to29, 30to59, 60to69, 70to79, 80. Amounts in whole gold.

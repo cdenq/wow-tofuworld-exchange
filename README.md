@@ -2,7 +2,7 @@
 
 Tofu Worldview module, deployed as `mod-tofu-exchange` (loader `Addmod_tofu_exchangeScripts`). Built for the mod-playerbots fork of AzerothCore (branch Playerbot); it has no mod-playerbots dependency.
 
-Gizzlo Coinwhistle <Financial Services> (creature 900080, model of Viznik Goldgrubber) sells bonds, the Repair Rebate Club, and the Steamwheedle Perpetual Advance (loans) from his first page, the Financial Services hub. A bond is an item with a real-time timer; when the timer ends it turns into a matured, defaulted, or worthless certificate, which any vendor buys.
+Gizzlo Coinwhistle <Financial Services> (creature 900080, model of Viznik Goldgrubber) sells bonds, the Repair Rebate Club, the Steamwheedle Perpetual Advance (loans), and Education (profession tomes) from his first page, the Financial Services hub. A bond is an item with a real-time timer; when the timer ends it turns into a matured, defaulted, or worthless certificate, which any vendor buys.
 
 ## How it works
 
@@ -30,6 +30,10 @@ A per-character loan sold by Gizzlo (`src/tofu_exchange_loan.cpp`, off unless `T
 - While a loan is open: no sending or returning mail, no cash-on-delivery mail to the borrower (refused at the sender), no trade on either side, no auction window or bids, no gold into a guild bank. Gizzlo refuses to lend while a COD mail waits in the mailbox (the core has no hook on paying one).
 - Paid off: the restrictions lift at once and Gizzlo mails "Perpetual Advance: Paid in Full". State: `acore_characters.tofu_exchange_loan`, loaded at startup; rows are deleted with the character. Page: npc_text 900079 with live lines built by the script.
 
+## Education
+
+A hub option (off unless `TofuExchange.Education.Enable = 1`) that opens Gizzlo's vendor window: the 14 Tome of the Grand Master items (900068 to 900081) of mod-tofu-profession-tomes, each at its item BuyPrice, no stock limit. The list is `npc_vendor` of creature 900080; Gizzlo has npcflag 129 (gossip + vendor) because the core sells only from a creature with the vendor flag.
+
 ## Files
 
 - `src/tofu_exchange.cpp`, `src/tofu_exchange_membership.cpp` and `.h` (Repair Rebate Club), `src/tofu_exchange_loan.cpp` and `.h` (Steamwheedle Perpetual Advance), `src/tofu_exchange_loader.cpp`
@@ -39,6 +43,7 @@ A per-character loan sold by Gizzlo (`src/tofu_exchange_loan.cpp`, off unless `T
 - `sql-revert/db-world/revert_tofu_exchange_2026_12_08_00_bond_broker.sql`: hand revert, run only after removing the module.
 - `data/sql/db-world/updates/tofu_exchange_2026_12_14_01_repair_rebate_club.sql` (npc_text 900077) and `data/sql/db-characters/updates/tofu_exchange_2026_12_14_00_membership_table.sql` (the membership table), with hand reverts in `sql-revert/db-world/` and `sql-revert/db-characters/`.
 - `data/sql/db-characters/updates/tofu_exchange_2026_12_14_03_loan_table.sql` (the loan table) and `data/sql/db-world/updates/tofu_exchange_2026_12_14_04_loan_page.sql` (npc_text 900079), with hand reverts in the same folders.
+- `data/sql/db-world/updates/tofu_exchange_2026_12_14_05_education_vendor.sql` (npc_vendor 900080: the 14 profession tomes), with its hand revert in `sql-revert/db-world/`.
 
 Item IDs (term 0, 1, 2 = Kirin Tor, Steamwheedle, Venture Co.; amount 0 to 5 = 500 to 50,000 gold): 1,000 to 25,000 gold (amount 1 to 4, a = amount - 1) unmatured 900011 + term x 4 + a, matured 900023 + term x 4 + a, defaulted 900035 + term x 4 + a; 500 and 50,000 gold (e = 0 or 1) unmatured 900050 + term x 2 + e, matured 900056 + term x 2 + e, defaulted 900062 + term x 2 + e; worthless 900047 + term. Registered in `registry/ids.tsv` of wow-tofuworld-internal: creature 900080, npc_text 900071 to 900079, item 900011 to 900067.
 
@@ -48,4 +53,4 @@ Item IDs (term 0, 1, 2 = Kirin Tor, Steamwheedle, Venture Co.; amount 0 to 5 = 5
 2. Copy `tofu_exchange.conf.dist` to `configs\modules\tofu_exchange.conf` and set `TofuExchange.Enable = 1`.
 3. Publish the client patch with the bond item records, start the worldserver (the updater applies the module SQL), then `.npc add 900080`.
 
-Startup log line: `mod-tofu-exchange: bond broker enabled (max 3 per term; full/default/worthless Kirin Tor 93/5/2, Steamwheedle 77/15/8, Venture Co. 25/50/25).`
+Startup log lines: `mod-tofu-exchange: bond broker enabled (max 3 per term; full/default/worthless Kirin Tor 93/5/2, Steamwheedle 77/15/8, Venture Co. 25/50/25).` and `mod-tofu-exchange: education vendor enabled.`

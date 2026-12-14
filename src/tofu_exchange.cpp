@@ -10,6 +10,7 @@
  * Thieves page: a hub option that opens npc_text 900078 (Gizzlo on the Present Thief of the GM Island mansion's wine cellar) with Back to the hub.
  * Repair Rebate Club: tofu_exchange_membership.cpp. The hub shows its option (Club::AddHubOption), and selects with senders Club::SENDER_FIRST to SENDER_LAST go to Club::OnSelect.
  * Steamwheedle Perpetual Advance (loans): tofu_exchange_loan.cpp. The hub shows its option (Loan::AddHubOption), and selects with senders Loan::SENDER_FIRST to SENDER_LAST go to Loan::OnSelect.
+ * Education: a hub option (TofuExchange.Education.Enable) that opens Gizzlo's vendor window, the npc_vendor list of creature 900080 (the Tome of the Grand Master items of mod-tofu-profession-tomes, module SQL tofu_exchange_2026_12_14_05_education_vendor). The core sells only from a creature with the vendor npcflag, so Gizzlo has npcflag 129 (gossip 1 + vendor 128).
  */
 
 #include "tofu_exchange_loan.h"
@@ -73,6 +74,7 @@ namespace TofuExchange
     constexpr uint32 SENDER_BUY = 3;                   // action = term * AMOUNTS + amount
     constexpr uint32 SENDER_HUB = 4;                   // the Financial Services hub (first page)
     constexpr uint32 SENDER_THIEVES = 5;               // the thieves page
+    constexpr uint32 SENDER_EDUCATION = 50;            // opens the vendor window; 50 to 59 are the Education block
 
     enum Outcome : uint8
     {
@@ -99,6 +101,7 @@ namespace TofuExchange
     struct Conf
     {
         bool enable = false;
+        bool education = false;
         uint32 maxPerTerm = 3;
         std::array<uint32, TERMS> fullChance = { 93, 77, 25 };
         std::array<uint32, TERMS> defaultChance = { 5, 15, 50 };
@@ -268,6 +271,7 @@ namespace TofuExchange
     {
         Conf conf;
         conf.enable = sConfigMgr->GetOption<bool>("TofuExchange.Enable", false);
+        conf.education = sConfigMgr->GetOption<bool>("TofuExchange.Education.Enable", false);
         conf.maxPerTerm = sConfigMgr->GetOption<uint32>("TofuExchange.Bond.MaxPerTerm", 3);
         Conf const defaults;
         for (uint32 term = 0; term < TERMS; ++term)
@@ -293,6 +297,7 @@ namespace TofuExchange
             conf.fullChance[0], conf.defaultChance[0], 100 - conf.fullChance[0] - conf.defaultChance[0],
             conf.fullChance[1], conf.defaultChance[1], 100 - conf.fullChance[1] - conf.defaultChance[1],
             conf.fullChance[2], conf.defaultChance[2], 100 - conf.fullChance[2] - conf.defaultChance[2]);
+        LOG_INFO("module", "mod-tofu-exchange: education vendor {}.", conf.enable && conf.education ? "enabled" : "disabled");
     }
 
     void Deliver(Player* player, Pending const& pending, bool forceMail)
@@ -339,6 +344,8 @@ namespace TofuExchange
         AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, "Bonds", SENDER_BONDS, 0);
         Club::AddHubOption(player);
         Loan::AddHubOption(player);
+        if (GetConf().education)
+            AddGossipItemFor(player, GOSSIP_ICON_VENDOR, "Education", SENDER_EDUCATION, 0);
         AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Given your success, do you not get thieves, Gizzlo?", SENDER_THIEVES, 0);
         SendGossipMenuFor(player, TEXT_HUB, creature);
     }
@@ -486,6 +493,17 @@ public:
             case SENDER_THIEVES:
                 ShowThieves(player, creature);
                 return true;
+            case SENDER_EDUCATION:
+            {
+                Conf const conf = GetConf();
+                if (conf.enable && conf.education)
+                {
+                    CloseGossipMenuFor(player);
+                    player->GetSession()->SendListInventory(creature->GetGUID());
+                    return true;
+                }
+                break;
+            }
             case SENDER_TERM:
                 if (action < TERMS)
                 {
