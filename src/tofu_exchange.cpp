@@ -342,8 +342,8 @@ namespace TofuExchange
         {
             TermInfo const& info = TERM_INFO[term];
             uint32 available = 0, max = 0;
-            std::string count = Available(term, available, max) ? std::to_string(available) + " of " + std::to_string(max) + " available" : "counting";
-            std::string label = std::string(info.issuer) + ": " + std::to_string(info.days) + " days, " + info.risk + " risk (" + count + ")";
+            std::string count = Available(term, available, max) ? std::to_string(available) + "/" + std::to_string(max) + " left" : "counting";
+            std::string label = std::string(info.issuer) + " (" + count + ")";
             AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, label, SENDER_TERM, term);
         }
         AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Back", SENDER_HUB, 0);
