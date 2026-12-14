@@ -42,9 +42,10 @@
 namespace TofuExchange
 {
     constexpr uint32 NPC_ENTRY = 900080;
-    constexpr uint32 TEXT_GREETING = 900071;
+    constexpr uint32 TEXT_GREETING = 900071;           // the bond page
     constexpr uint32 TEXT_TERM_FIRST = 900072;         // 900072 to 900074, one per term
     constexpr uint32 TEXT_CLOSED = 900075;
+    constexpr uint32 TEXT_HUB = 900076;                // Financial Services hub greeting
 
     constexpr uint32 TERMS = 3;
     constexpr uint32 AMOUNTS = 4;
@@ -55,9 +56,10 @@ namespace TofuExchange
 
     constexpr uint32 RECOUNT_MS = 5000;
 
-    constexpr uint32 SENDER_MAIN = 1;
+    constexpr uint32 SENDER_BONDS = 1;                 // the bond page
     constexpr uint32 SENDER_TERM = 2;                  // action = term
     constexpr uint32 SENDER_BUY = 3;                   // action = term * AMOUNTS + amount
+    constexpr uint32 SENDER_HUB = 4;                   // the Financial Services hub (first page)
 
     enum Outcome : uint8
     {
@@ -292,7 +294,20 @@ namespace TofuExchange
         LOG_INFO("module", "mod-tofu-exchange: {} ({}): {} {}, mailed {}.", player->GetName(), player->GetGUID().GetCounter(), pending.source, verdict, pending.result);
     }
 
-    void ShowMain(Player* player, Creature* creature)
+    // First page. One option per service; future services add their option here.
+    void ShowHub(Player* player, Creature* creature)
+    {
+        ClearGossipMenuFor(player);
+        if (!GetConf().enable)
+        {
+            SendGossipMenuFor(player, TEXT_CLOSED, creature);
+            return;
+        }
+        AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, "Bonds", SENDER_BONDS, 0);
+        SendGossipMenuFor(player, TEXT_HUB, creature);
+    }
+
+    void ShowBonds(Player* player, Creature* creature)
     {
         ClearGossipMenuFor(player);
         Conf conf = GetConf();
@@ -310,6 +325,7 @@ namespace TofuExchange
             std::string label = std::string(info.issuer) + ": " + std::to_string(info.days) + " days, " + info.risk + " risk (" + count + ")";
             AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, label, SENDER_TERM, term);
         }
+        AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Back", SENDER_HUB, 0);
         SendGossipMenuFor(player, TEXT_GREETING, creature);
     }
 
@@ -339,7 +355,7 @@ namespace TofuExchange
                 AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, label, SENDER_BUY, term * AMOUNTS + amount, popup, face, false);
             }
         }
-        AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Back", SENDER_MAIN, 0);
+        AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Back", SENDER_BONDS, 0);
         SendGossipMenuFor(player, TEXT_TERM_FIRST + term, creature);
     }
 
@@ -400,7 +416,7 @@ public:
 
     bool OnGossipHello(Player* player, Creature* creature) override
     {
-        ShowMain(player, creature);
+        ShowHub(player, creature);
         return true;
     }
 
@@ -408,6 +424,9 @@ public:
     {
         switch (sender)
         {
+            case SENDER_BONDS:
+                ShowBonds(player, creature);
+                return true;
             case SENDER_TERM:
                 if (action < TERMS)
                 {
@@ -426,7 +445,7 @@ public:
             default:
                 break;
         }
-        ShowMain(player, creature);
+        ShowHub(player, creature);
         return true;
     }
 };
