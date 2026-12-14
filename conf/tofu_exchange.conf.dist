@@ -97,14 +97,14 @@ TofuExchange.Rebate.Cap.70to79 = 300
 TofuExchange.Rebate.Cap.80 = 750
 
 ###################################################################################################
-# Steamwheedle Perpetual Advance (Gizzlo's per-character loan; src/tofu_exchange_loan.cpp)
+# Steamwheedle Loans (Gizzlo's per-character loan; src/tofu_exchange_loan.cpp)
 #
 # A character borrows 1, 10, 50, 100, 500, or 1,000 gold (one loan at a time) and owes it plus the fee. The loan has no deadline: every copper the character receives goes to it until it is paid, and until then the character cannot send or return mail, receive cash-on-delivery mail, trade, use the auction house, or deposit gold in a guild bank. Gizzlo also takes gold on hand toward it.
 # While loans are off (either switch 0), Gizzlo hides the page and open loans are frozen: nothing is collected and nothing is blocked until it is turned back on.
 ###################################################################################################
 
 #    TofuExchange.Loan.Enable
-#        Description: Gizzlo offers the Steamwheedle Perpetual Advance (also needs TofuExchange.Enable = 1).
+#        Description: Gizzlo offers the Steamwheedle Loans (also needs TofuExchange.Enable = 1).
 #        Default:     0
 
 TofuExchange.Loan.Enable = 0

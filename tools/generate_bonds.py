@@ -85,7 +85,7 @@ TERMS = [
 HUB = ("Gizzlo Coinwhistle, Financial Services. Every market in Azeroth is a game, $n, and the house doesn't always have to win. "
        "Some lend their gold and wait. Some bet on who pays and who folds. The bold buy low, sell high, and hope the Cartel isn't watching.$B$B"
        "I've put my services at the disposal of the Tofu guilds, Worldview and Challengers alike. What'll it be?")
-GREETING = ("So you want to put your gold to work, $n. A bond is simple: you lend an issuer your gold, and they pay it back with interest when the term ends. "
+GREETING = ("Welcome to the Azeroth Bond Exchange. So you want to put your gold to work, $n. A bond is simple: you lend an issuer your gold, and they pay it back with interest when the term ends. "
             "Lend to the Kirin Tor, the Steamwheedle Cartel, or, if you have nerves of thorium, the Venture Company. "
             "Only three bonds of each term are in circulation at a time.$B$B"
             "Need your gold back early? Any vendor will buy a bond for three quarters of what you paid. "

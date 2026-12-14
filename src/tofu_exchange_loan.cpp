@@ -1,5 +1,5 @@
 /*
- * wow-tofuworld-exchange (deployed as mod-tofu-exchange): Steamwheedle Perpetual Advance, a per-character loan sold by Gizzlo Coinwhistle (creature 900080).
+ * wow-tofuworld-exchange (deployed as mod-tofu-exchange): Steamwheedle Loans, a per-character loan sold by Gizzlo Coinwhistle (creature 900080).
  *
  * Borrowing: one loan at a time, of 1, 10, 50, 100, 500, or 1,000 gold; the character owes the amount plus TofuExchange.Loan.FeePercent. The loan has no deadline and no interest: it lasts until it is paid.
  * Collection: PlayerScript::OnPlayerMoneyChanged runs at the top of Player::ModifyMoney with the amount by reference, before anything changes. Every positive amount (loot, quest rewards, vendor sales, gold taken from mail, guild bank withdrawals, other modules' payouts) goes to the loan first, and only what is left over reaches the character. Each collection prints a system message with what is left. At Gizzlo the character can also pay from gold on hand ("Here's the rest of the loan").
@@ -137,7 +137,7 @@ namespace TofuExchange::Loan
 
     void NotifyBlocked(Player* player, uint32 left)
     {
-        Notify(player, "You owe Gizzlo " + Money(left) + ". The Steamwheedle Perpetual Advance forbids mail, trade, the auction house, and guild bank deposits until it is paid.");
+        Notify(player, "You owe Gizzlo " + Money(left) + ". Steamwheedle Loans forbid mail, trade, the auction house, and guild bank deposits until it is paid.");
     }
 
     void Whisper(Player* player, Creature* creature, std::string text)
@@ -181,7 +181,7 @@ namespace TofuExchange::Loan
             sPending = uint32(sPaidOff.size());
         }
         CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
-        MailDraft(std::string("Perpetual Advance: Paid in Full"), player->GetName() + ",\n\nThe last of your " + Money(owed) + " is in, and your Steamwheedle Perpetual Advance is paid in full. Mail, trade, the auction house, and your guild bank are yours again.\n\nNeed another advance? You know where to find me.\n\nYour friend in finance,\nGizzlo").SendMailTo(trans, MailReceiver(player), MailSender(MAIL_CREATURE, NPC_ENTRY), MAIL_CHECK_MASK_NONE, 0);
+        MailDraft(std::string("Steamwheedle Loans: Paid in Full"), player->GetName() + ",\n\nThe last of your " + Money(owed) + " is in, and your Steamwheedle loan is paid in full. Mail, trade, the auction house, and your guild bank are yours again.\n\nNeed another loan? You know where to find me.\n\nYour friend in finance,\nGizzlo").SendMailTo(trans, MailReceiver(player), MailSender(MAIL_CREATURE, NPC_ENTRY), MAIL_CHECK_MASK_NONE, 0);
         CharacterDatabase.CommitTransaction(trans);
     }
 
@@ -216,11 +216,11 @@ namespace TofuExchange::Loan
 
         if (paidOff)
         {
-            Notify(player, "Gizzlo takes " + Money(taken) + ", and your Steamwheedle Perpetual Advance is paid in full!" + (amount > 0 ? " You keep " + Money(uint32(amount)) + "." : ""));
+            Notify(player, "Gizzlo takes " + Money(taken) + ", and your Steamwheedle loan is paid in full!" + (amount > 0 ? " You keep " + Money(uint32(amount)) + "." : ""));
             LOG_INFO("module", "mod-tofu-exchange: {} ({}): loan paid in full from income ({} taken, {} kept).", player->GetName(), guid, Money(taken), Money(uint32(std::max<int32>(amount, 0))));
         }
         else
-            Notify(player, "Gizzlo takes " + Money(taken) + " toward your Steamwheedle Perpetual Advance. " + Money(left) + " left to pay.");
+            Notify(player, "Gizzlo takes " + Money(taken) + " toward your Steamwheedle loan. " + Money(left) + " left to pay.");
     }
 
     bool HasPendingCod(Player* player)
@@ -241,7 +241,7 @@ namespace TofuExchange::Loan
             AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Outstanding: " + Money(d.left) + " of " + Money(d.owed) + ". Term: forever, or until it's paid.", SENDER_SHOW, 0);
             uint32 pay = std::min<uint32>(player->GetMoney(), d.left);
             if (pay)
-                AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, "Here's the rest of the loan (" + Money(pay) + ").", SENDER_REPAY, 0, "Pay Gizzlo " + Money(pay) + " toward your Steamwheedle Perpetual Advance?", pay, false);
+                AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, "Here's the rest of the loan (" + Money(pay) + ").", SENDER_REPAY, 0, "Pay Gizzlo " + Money(pay) + " toward your Steamwheedle loan?", pay, false);
         }
         else
         {
@@ -356,7 +356,7 @@ namespace TofuExchange::Loan
             sConf = conf;
         }
         sEnabled = conf.exchangeEnable && conf.enable;
-        LOG_INFO("module", "mod-tofu-exchange: perpetual advance {} (fee {}%).", sEnabled.load() ? "enabled" : "disabled", conf.feePercent);
+        LOG_INFO("module", "mod-tofu-exchange: steamwheedle loans {} (fee {}%).", sEnabled.load() ? "enabled" : "disabled", conf.feePercent);
     }
 
     void LoadDebts()
@@ -380,7 +380,7 @@ namespace TofuExchange::Loan
         std::lock_guard<std::mutex> guard(sLock);
         sDebts = std::move(loaded);
         sRows = uint32(sDebts.size());
-        LOG_INFO("module", "mod-tofu-exchange: loaded {} open perpetual advance(s).", sDebts.size());
+        LOG_INFO("module", "mod-tofu-exchange: loaded {} open steamwheedle loan(s).", sDebts.size());
     }
 
     void Forget(CharacterDatabaseTransaction trans, uint32 guid)
@@ -396,7 +396,7 @@ namespace TofuExchange::Loan
     void AddHubOption(Player* player)
     {
         if (sEnabled.load())
-            AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, "Steamwheedle Perpetual Advance", SENDER_SHOW, 0);
+            AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, "Steamwheedle Loans", SENDER_SHOW, 0);
     }
 
     bool OnSelect(Player* player, Creature* creature, uint32 sender, uint32 action)
@@ -443,7 +443,7 @@ public:
         }
         if (COD && receiverGuid.IsPlayer() && LeftFor(receiverGuid.GetCounter()))
         {
-            Notify(player, "The recipient owes Gizzlo Coinwhistle. Cash-on-delivery mail to them is refused until their Steamwheedle Perpetual Advance is paid.");
+            Notify(player, "The recipient owes Gizzlo Coinwhistle. Cash-on-delivery mail to them is refused until their Steamwheedle loan is paid.");
             return false;
         }
         return true;
@@ -460,7 +460,7 @@ public:
         }
         if (target && LeftFor(target->GetGUID().GetCounter()))
         {
-            Notify(player, target->GetName() + " owes Gizzlo Coinwhistle and cannot trade until their Steamwheedle Perpetual Advance is paid.");
+            Notify(player, target->GetName() + " owes Gizzlo Coinwhistle and cannot trade until their Steamwheedle loan is paid.");
             return false;
         }
         return true;

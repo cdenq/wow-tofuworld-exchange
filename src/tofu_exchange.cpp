@@ -8,7 +8,7 @@
  * Maturing: the unmatured items have a duration with flagsCustom 1 (real time), so it ticks while the holder is offline and catches up at login. When it ends, the core calls ItemScript::OnExpire (ScriptName item_tofu_exchange_bond) and then destroys the bond. OnExpire rolls the outcome (conf odds) and queues the result item for that player; PlayerScript::OnPlayerUpdate delivers it on the player's next update: into the bags, or by mail from the broker when the bags are full. Expiry during login runs before the player is in the world, so the queue is what delivers it.
  * Cashing out: no code; every bond item has a vendor SellPrice (unmatured 75% of face, matured face x 1.10, 1.2315, or 3.0186, defaulted 50%, worthless 1 copper).
  * Repair Rebate Club: tofu_exchange_membership.cpp. The hub shows its option (Club::AddHubOption), and selects with senders Club::SENDER_FIRST to SENDER_LAST go to Club::OnSelect.
- * Steamwheedle Perpetual Advance (loans): tofu_exchange_loan.cpp. The hub shows its option (Loan::AddHubOption), and selects with senders Loan::SENDER_FIRST to SENDER_LAST go to Loan::OnSelect.
+ * Steamwheedle Loans: tofu_exchange_loan.cpp. The hub shows its option (Loan::AddHubOption), and selects with senders Loan::SENDER_FIRST to SENDER_LAST go to Loan::OnSelect.
  * Education: a hub option (TofuExchange.Education.Enable) that opens Gizzlo's vendor window, the npc_vendor list of creature 900080 (the Tome of the Grand Master items of mod-tofu-profession-tomes, module SQL tofu_exchange_2026_12_14_05_education_vendor). The core sells only from a creature with the vendor npcflag, so Gizzlo has npcflag 129 (gossip 1 + vendor 128).
  */
 
@@ -361,7 +361,7 @@ namespace TofuExchange
             SendGossipMenuFor(player, TEXT_CLOSED, creature);
             return;
         }
-        AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, "Bonds", SENDER_BONDS, 0);
+        AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, "Azeroth Bond Exchange", SENDER_BONDS, 0);
         Club::AddHubOption(player);
         Loan::AddHubOption(player);
         if (GetConf().education)
