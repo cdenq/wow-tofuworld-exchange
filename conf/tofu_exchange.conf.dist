@@ -58,7 +58,7 @@ TofuExchange.Bond.VentureCo.DefaultChance = 50
 ###################################################################################################
 
 #    TofuExchange.Education.Enable
-#        Description: Gizzlo's hub shows Steamwheedle Trade Manuals, which opens his vendor window (also needs TofuExchange.Enable = 1).
+#        Description: Gizzlo's hub shows Everlook Trade Academy, which opens his vendor window (also needs TofuExchange.Enable = 1).
 #        Default:     0
 
 TofuExchange.Education.Enable = 0
@@ -97,14 +97,14 @@ TofuExchange.Rebate.Cap.70to79 = 0
 TofuExchange.Rebate.Cap.80 = 0
 
 ###################################################################################################
-# Steamwheedle Afterlife Assurance (Gizzlo's weekly membership; src/tofu_exchange_membership.cpp, spirit healer option in src/tofu_exchange_assurance.cpp)
+# Coinwhistle Spirit Express, called Afterlife Assurance in keys and code (Gizzlo's weekly membership; src/tofu_exchange_membership.cpp, spirit healer option in src/tofu_exchange_assurance.cpp)
 #
 # Joining takes the week's premium; while the week runs, a released ghost with a corpse gets an extra option at any spirit healer that teleports it to its corpse (still a ghost), or after a dungeon or raid death to that dungeon's entrance, where the core revives it. Renewal, cancel, mails, and Member Exclusive gifts work like the Repair Rebate Club (its own week count). Brackets by character level at payment: 1to29, 30to59, 60to69, 70to79, 80. Amounts in whole gold.
 # While it is off (either switch 0), Gizzlo hides it, spirit healers show their stock menu, and no premium is taken; deadlines that pass in that time are handled when it is turned back on.
 ###################################################################################################
 
 #    TofuExchange.Assurance.Enable
-#        Description: Gizzlo offers Steamwheedle Afterlife Assurance and spirit healers honor it (also needs TofuExchange.Enable = 1).
+#        Description: Gizzlo offers Coinwhistle Spirit Express and spirit healers honor it (also needs TofuExchange.Enable = 1).
 #        Default:     0
 
 TofuExchange.Assurance.Enable = 0
@@ -120,14 +120,14 @@ TofuExchange.Assurance.Premium.70to79 = 150
 TofuExchange.Assurance.Premium.80 = 250
 
 ###################################################################################################
-# Steamwheedle Loans (Gizzlo's per-character loan; src/tofu_exchange_loan.cpp)
+# Blackwater Lending, called Loan in keys and code (Gizzlo's per-character loan; src/tofu_exchange_loan.cpp)
 #
 # A character borrows 1, 10, 50, 100, 500, or 1,000 gold (one loan at a time) and owes it plus the fee. The loan has no deadline: every copper the character receives goes to it until it is paid, and until then the character cannot send or return mail, receive cash-on-delivery mail, trade, use the auction house, or deposit gold in a guild bank. Gizzlo also takes gold on hand toward it.
 # While loans are off (either switch 0), Gizzlo hides the page and open loans are frozen: nothing is collected and nothing is blocked until it is turned back on.
 ###################################################################################################
 
 #    TofuExchange.Loan.Enable
-#        Description: Gizzlo offers the Steamwheedle Loans (also needs TofuExchange.Enable = 1).
+#        Description: Gizzlo offers Blackwater Lending (also needs TofuExchange.Enable = 1).
 #        Default:     0
 
 TofuExchange.Loan.Enable = 0

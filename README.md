@@ -2,7 +2,7 @@
 
 Tofu Worldview module, deployed as `mod-tofu-exchange` (loader `Addmod_tofu_exchangeScripts`). Built for the mod-playerbots fork of AzerothCore (branch Playerbot); it has no mod-playerbots dependency.
 
-Gizzlo Coinwhistle <Financial Services> (creature 900080, model of Viznik Goldgrubber) sells bonds (the Azeroth Bond Exchange), the Repair Rebate Club, Steamwheedle Loans, and Steamwheedle Trade Manuals (profession tomes) from his first page, the Financial Services hub. A bond is an item with a real-time timer; when the timer ends it turns into a matured, defaulted, or worthless certificate, which any vendor buys.
+Gizzlo Coinwhistle <Financial Services> (creature 900080, model of Viznik Goldgrubber) sells bonds (the Azeroth Bond Exchange), the Repair Rebate Club, Coinwhistle Spirit Express, Blackwater Lending, and the Everlook Trade Academy (profession tomes) from his first page, the Financial Services hub. A bond is an item with a real-time timer; when the timer ends it turns into a matured, defaulted, or worthless certificate, which any vendor buys.
 
 ## How it works
 
@@ -21,28 +21,33 @@ A weekly per-character membership sold by Gizzlo (`src/tofu_exchange_membership.
 - Each payment rolls a Member Exclusive mail: N% Landro's Pet Box and N/2% Landro's Gift Box, N = weeks paid before it.
 - State: `acore_characters.tofu_exchange_membership` (product 1), loaded at startup. Gizzlo's first page shows the club option; its page is npc_text 900077 with live status lines built by the script.
 
-## Steamwheedle Loans
+## Coinwhistle Spirit Express
 
-A per-character loan sold by Gizzlo (`src/tofu_exchange_loan.cpp`, off unless `TofuExchange.Loan.Enable = 1`).
+A weekly per-character membership sold by Gizzlo (product 2 of `src/tofu_exchange_membership.cpp`, called Afterlife Assurance in code, conf, and tables; spirit healer side in `src/tofu_exchange_assurance.cpp`; off unless `TofuExchange.Assurance.Enable = 1`). Payment, renewal, cancel, mails, and Member Exclusive gifts work like the club (premiums 10g, 30g, 80g, 150g, 250g by bracket). While the week runs, a released ghost with a corpse gets an extra option at any spirit healer ("I ride with Coinwhistle Spirit Express. Take me to my body.") that teleports it to its corpse, or after a dungeon or raid death to that dungeon's entrance, where the core revives it. Pages: npc_text 900081 (Gizzlo) and 900082 (spirit healer greeting).
+
+## Blackwater Lending
+
+A per-character loan sold by Gizzlo on behalf of the Blackwater Raiders (named Steamwheedle Loans until 2026-12-14; `src/tofu_exchange_loan.cpp`, off unless `TofuExchange.Loan.Enable = 1`).
 
 - One loan at a time, of 1, 10, 50, 100, 500, or 1,000 gold ("Borrow 1,000g now; owe 1,250g later."); the character owes it plus `TofuExchange.Loan.FeePercent` (25). No deadline and no interest: the loan lasts until it is paid.
 - Collection: `OnPlayerMoneyChanged` runs at the top of `Player::ModifyMoney`, so every positive amount goes to the loan first and only the rest reaches the character, with a system message showing what is left. Gizzlo also takes gold on hand ("Here's the rest of the loan").
 - While a loan is open: no sending or returning mail, no cash-on-delivery mail to the borrower (refused at the sender), no trade on either side, no auction window or bids, no gold into a guild bank. Gizzlo refuses to lend while a COD mail waits in the mailbox (the core has no hook on paying one).
-- Paid off: the restrictions lift at once and Gizzlo mails "Steamwheedle Loans: Paid in Full". State: `acore_characters.tofu_exchange_loan`, loaded at startup; rows are deleted with the character. Page: npc_text 900079 with live lines built by the script.
+- Paid off: the restrictions lift at once and Gizzlo mails "Blackwater Lending: Paid in Full". State: `acore_characters.tofu_exchange_loan`, loaded at startup; rows are deleted with the character. Page: npc_text 900079 with live lines built by the script.
 
 ## Education
 
-The hub option `Steamwheedle Trade Manuals` (off unless `TofuExchange.Education.Enable = 1`) that opens Gizzlo's vendor window: the 14 Tome of the Grand Master items (900068 to 900081) of mod-tofu-profession-tomes, each at its item BuyPrice, no stock limit. The list is `npc_vendor` of creature 900080; Gizzlo has npcflag 129 (gossip + vendor) because the core sells only from a creature with the vendor flag.
+The hub option `Everlook Trade Academy` (off unless `TofuExchange.Education.Enable = 1`) that opens Gizzlo's vendor window: the 14 Tome of the Grand Master items (900068 to 900081) of mod-tofu-profession-tomes, each at its item BuyPrice, no stock limit. The list is `npc_vendor` of creature 900080; Gizzlo has npcflag 129 (gossip + vendor) because the core sells only from a creature with the vendor flag.
 
 ## Files
 
-- `src/tofu_exchange.cpp`, `src/tofu_exchange_membership.cpp` and `.h` (Repair Rebate Club), `src/tofu_exchange_loan.cpp` and `.h` (Steamwheedle Loans), `src/tofu_exchange_loader.cpp`
+- `src/tofu_exchange.cpp`, `src/tofu_exchange_membership.cpp` and `.h` (Repair Rebate Club and Coinwhistle Spirit Express), `src/tofu_exchange_assurance.cpp` (Spirit Express at spirit healers), `src/tofu_exchange_loan.cpp` and `.h` (Blackwater Lending), `src/tofu_exchange_loader.cpp`
 - `conf/tofu_exchange.conf.dist`
 - `tools/generate_bonds.py`: the one source of the bond items, texts, and prices. It writes the module SQL below and the client item file of wow-tofuworld-internal (`sql/db_world/tofu_2026_12_08_02_bond_client_items.sql` and its revert). Never edit the generated files.
 - `data/sql/db-world/updates/tofu_exchange_2026_12_08_00_bond_broker.sql`: creature_template and creature_template_model 900080, npc_text 900071 to 900076, item_template 900011 to 900067. Re-runnable. No spawn: place with `.npc add 900080`.
 - `sql-revert/db-world/revert_tofu_exchange_2026_12_08_00_bond_broker.sql`: hand revert, run only after removing the module.
 - `data/sql/db-world/updates/tofu_exchange_2026_12_14_01_repair_rebate_club.sql` (npc_text 900077) and `data/sql/db-characters/updates/tofu_exchange_2026_12_14_00_membership_table.sql` (the membership table), with hand reverts in `sql-revert/db-world/` and `sql-revert/db-characters/`.
 - `data/sql/db-characters/updates/tofu_exchange_2026_12_14_03_loan_table.sql` (the loan table) and `data/sql/db-world/updates/tofu_exchange_2026_12_14_04_loan_page.sql` (npc_text 900079), with hand reverts in the same folders.
+- `data/sql/db-world/updates/tofu_exchange_2026_12_14_06_afterlife_assurance.sql` (npc_text 900081 and 900082, Coinwhistle Spirit Express), with its hand revert in `sql-revert/db-world/`.
 - `data/sql/db-world/updates/tofu_exchange_2026_12_14_05_education_vendor.sql` (npc_vendor 900080: the 14 profession tomes), with its hand revert in `sql-revert/db-world/`.
 
 Item IDs (term 0, 1, 2 = Kirin Tor, Steamwheedle, Venture Co.; amount 0 to 5 = 500 to 50,000 gold): 1,000 to 25,000 gold (amount 1 to 4, a = amount - 1) unmatured 900011 + term x 4 + a, matured 900023 + term x 4 + a, defaulted 900035 + term x 4 + a; 500 and 50,000 gold (e = 0 or 1) unmatured 900050 + term x 2 + e, matured 900056 + term x 2 + e, defaulted 900062 + term x 2 + e; worthless 900047 + term. Registered in `registry/ids.tsv` of wow-tofuworld-internal: creature 900080, npc_text 900071 to 900079, item 900011 to 900067.

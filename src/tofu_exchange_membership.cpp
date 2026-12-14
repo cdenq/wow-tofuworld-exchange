@@ -1,5 +1,5 @@
 /*
- * wow-tofuworld-exchange (deployed as mod-tofu-exchange): weekly per-character memberships sold by Gizzlo Coinwhistle (creature 900080). One engine runs two products: the Coinwhistle Repair Rebate Club (product 1) and Steamwheedle Afterlife Assurance (product 2; its spirit healer option is in tofu_exchange_assurance.cpp).
+ * wow-tofuworld-exchange (deployed as mod-tofu-exchange): weekly per-character memberships sold by Gizzlo Coinwhistle (creature 900080). One engine runs two products: the Coinwhistle Repair Rebate Club (product 1) and Coinwhistle Spirit Express (product 2, called Afterlife Assurance or Assurance in code, conf, and tables; its spirit healer option is in tofu_exchange_assurance.cpp).
  *
  * Membership (both products): joining at Gizzlo takes the week's premium (by the character's level bracket at payment) and starts a 7-day real-time period (the club also gets that bracket's rebate cap). At the deadline the premium is taken again (renewal) and the next period runs from the old deadline; a deadline missed while offline is handled at login, one payment per missed week, stopping at the first payment the character cannot afford. Cancel stops renewal without a refund; the period runs out and the membership ends. Every payment, failed renewal, and end sends a mail. Lifetime weeks paid are kept forever.
  * Member Exclusive (each product counts its own weeks): on each payment, with N = weeks paid before it, N% chance of Landro's Pet Box (50301) and N/2% chance of Landro's Gift Box (54218), rolled independently, mailed separately.
@@ -83,7 +83,7 @@ namespace TofuExchange::Club
     ProductInfo const PRODUCT[PRODUCTS] =
     {
         { TEXT_CLUB, "Repair Rebate Club", "Rebate", "rebate club", "Repair Rebate Club", "Repair Rebate Club membership", "the Coinwhistle Repair Rebate Club", "Join the club for", "Welcome to the club, $n! Your repairs are covered for the next 7 days.", "Your repairs are covered for the next 7 days", "Every copper you hand a blacksmith comes straight back to you. That is the Steamwheedle guarantee!", true },
-        { TEXT_ASSURANCE, "Steamwheedle Afterlife Assurance", "Assurance", "afterlife assurance", "Afterlife Assurance", "Afterlife Assurance policy", "Steamwheedle Afterlife Assurance", "Buy a policy for", "Welcome aboard, $n! The Cartel has your spirit covered for the next 7 days.", "Should you meet an untimely end in the next 7 days, just tell a spirit healer you're covered.", "Walking is for the living. That is the Steamwheedle guarantee!", false },
+        { TEXT_ASSURANCE, "Coinwhistle Spirit Express", "Assurance", "spirit express", "Spirit Express", "Spirit Express pass", "Coinwhistle Spirit Express", "Buy a pass for", "Welcome aboard, $n! The Cartel has your spirit covered for the next 7 days.", "Should you meet an untimely end in the next 7 days, just tell a spirit healer you're covered.", "Walking is for the living. That is the Coinwhistle guarantee!", false },
     };
 
     constexpr uint32 BRACKETS = 5;
@@ -501,7 +501,7 @@ namespace TofuExchange::Club
             else
                 AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Status: not a member.", showSender, 0);
             AddGossipItemFor(player, GOSSIP_ICON_CHAT, feeLine, showSender, 0);
-            std::string confirm = std::string(p == P_CLUB ? "Join " : "Buy ") + info.fullName + " for " + Money(premium) + " a week? It renews every 7 days until you cancel.";
+            std::string confirm = std::string(p == P_CLUB ? "Join " : "Sign up for ") + info.fullName + " for " + Money(premium) + " a week? It renews every 7 days until you cancel.";
             AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, std::string(info.joinLabel) + " " + Money(premium) + " a week.", SenderOf(p, OFF_JOIN), 0, confirm, premium, false);
         }
         AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Back.", SenderOf(p, OFF_BACK), 0);
@@ -564,7 +564,7 @@ namespace TofuExchange::Club
         ProductConf const& assurance = conf.product[P_ASSURANCE];
         auto capText = [&club](uint32 i) { return club.capGold[i] ? std::to_string(club.capGold[i]) : std::string("none"); };
         LOG_INFO("module", "mod-tofu-exchange: repair rebate club {} (premium/cap gold {}/{}, {}/{}, {}/{}, {}/{}, {}/{}).", conf.exchangeEnable && club.enable ? "enabled" : "disabled", club.premiumGold[0], capText(0), club.premiumGold[1], capText(1), club.premiumGold[2], capText(2), club.premiumGold[3], capText(3), club.premiumGold[4], capText(4));
-        LOG_INFO("module", "mod-tofu-exchange: afterlife assurance {} (premium gold {}, {}, {}, {}, {}).", conf.exchangeEnable && assurance.enable ? "enabled" : "disabled", assurance.premiumGold[0], assurance.premiumGold[1], assurance.premiumGold[2], assurance.premiumGold[3], assurance.premiumGold[4]);
+        LOG_INFO("module", "mod-tofu-exchange: spirit express {} (premium gold {}, {}, {}, {}, {}).", conf.exchangeEnable && assurance.enable ? "enabled" : "disabled", assurance.premiumGold[0], assurance.premiumGold[1], assurance.premiumGold[2], assurance.premiumGold[3], assurance.premiumGold[4]);
     }
 
     void LoadMembers()
@@ -590,7 +590,7 @@ namespace TofuExchange::Club
         std::lock_guard<std::mutex> guard(sLock);
         sMembers = std::move(loaded);
         CountRows();
-        LOG_INFO("module", "mod-tofu-exchange: loaded {} repair rebate club and {} afterlife assurance membership row(s).", sMembers[P_CLUB].size(), sMembers[P_ASSURANCE].size());
+        LOG_INFO("module", "mod-tofu-exchange: loaded {} repair rebate club and {} spirit express membership row(s).", sMembers[P_CLUB].size(), sMembers[P_ASSURANCE].size());
     }
 
     void AddHubOption(Player* player)

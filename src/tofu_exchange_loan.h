@@ -1,5 +1,5 @@
 /*
- * wow-tofuworld-exchange (deployed as mod-tofu-exchange): Steamwheedle Loans, a per-character loan sold by Gizzlo Coinwhistle.
+ * wow-tofuworld-exchange (deployed as mod-tofu-exchange): Blackwater Lending, a per-character loan sold by Gizzlo Coinwhistle.
  *
  * The broker's gossip script (tofu_exchange.cpp) calls AddHubOption on its first page and passes every select whose sender is in [SENDER_FIRST, SENDER_LAST] to OnSelect.
  */
@@ -17,7 +17,7 @@ namespace TofuExchange::Loan
     constexpr uint32 SENDER_FIRST = 40;
     constexpr uint32 SENDER_LAST = 49;
 
-    // Adds "Steamwheedle Loans" to the current gossip menu when TofuExchange.Loan.Enable is on.
+    // Adds "Blackwater Lending" to the current gossip menu when TofuExchange.Loan.Enable is on.
     void AddHubOption(Player* player);
 
     // Handles a loan select. Returns false when the caller should show its own first page (the loan page's Back option, or a sender outside the loan range).

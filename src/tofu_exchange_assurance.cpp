@@ -1,5 +1,5 @@
 /*
- * wow-tofuworld-exchange (deployed as mod-tofu-exchange): the spirit healer side of Steamwheedle Afterlife Assurance (the membership itself, product 2, is in tofu_exchange_membership.cpp).
+ * wow-tofuworld-exchange (deployed as mod-tofu-exchange): the spirit healer side of Coinwhistle Spirit Express, called Afterlife Assurance in code (the membership itself, product 2, is in tofu_exchange_membership.cpp).
  *
  * Every creature with the spirit healer npcflag (stock 6491, 29259, and any other) gets, for a released ghost whose Afterlife Assurance period runs and who has a corpse outside a battleground or arena, its own stock menu rebuilt (Player::PrepareGossipMenu with the creature's gossip menu, so the stock "Return me to life." stays) plus one option, sent with the member greeting npc_text 900082 in place of the stock text. Everyone else, and every select that is not ours, goes to the core unchanged (AllCreatureScript returns false).
  * The option teleports the ghost: to the corpse in the open world (still a ghost; the stock reclaim delay applies), or, when the corpse is in a dungeon or raid, to that map's entrance (ObjectMgr::GetMapEntranceTrigger), where the core revives a ghost entering the map that holds its corpse (WorldSession::HandleMoveWorldportAck, 50% health and mana). The core's own entry checks (raid encounter in progress, locks) still apply and show their own message.
@@ -86,7 +86,7 @@ public:
 
         ClearGossipMenuFor(player);
         player->PrepareGossipMenu(creature, creature->GetGossipMenuId(), true);
-        AddGossipItemFor(player, GOSSIP_ICON_CHAT, dest.dungeon ? "I'm covered by Steamwheedle Afterlife Assurance. Take me to the dungeon entrance." : "I'm covered by Steamwheedle Afterlife Assurance. Take me to my body.", Assurance::SENDER_TELEPORT, dest.dungeon ? 1 : 0);
+        AddGossipItemFor(player, GOSSIP_ICON_CHAT, dest.dungeon ? "I ride with Coinwhistle Spirit Express. Take me to the dungeon entrance." : "I ride with Coinwhistle Spirit Express. Take me to my body.", Assurance::SENDER_TELEPORT, dest.dungeon ? 1 : 0);
         SendGossipMenuFor(player, Assurance::TEXT_HEALER, creature->GetGUID());
         return true;
     }
@@ -104,11 +104,11 @@ public:
         uint32 from = player->GetMapId();
         if (!player->TeleportTo(dest.map, dest.x, dest.y, dest.z, dest.o))
         {
-            LOG_INFO("module", "mod-tofu-exchange: {} ({}): afterlife assurance teleport from map {} to map {} ({}) refused by the core.", player->GetName(), player->GetGUID().GetCounter(), from, dest.map, dest.dungeon ? "dungeon" : "corpse");
+            LOG_INFO("module", "mod-tofu-exchange: {} ({}): spirit express teleport from map {} to map {} ({}) refused by the core.", player->GetName(), player->GetGUID().GetCounter(), from, dest.map, dest.dungeon ? "dungeon" : "corpse");
             return true;
         }
-        ChatHandler(player->GetSession()).SendSysMessage("Your Steamwheedle Afterlife Assurance carries your spirit onward. Coinwhistle Financial Services thanks you for your business.");
-        LOG_INFO("module", "mod-tofu-exchange: {} ({}): afterlife assurance used, map {} to map {} ({}).", player->GetName(), player->GetGUID().GetCounter(), from, dest.map, dest.dungeon ? "dungeon" : "corpse");
+        ChatHandler(player->GetSession()).SendSysMessage("Coinwhistle Spirit Express carries your spirit onward. Coinwhistle Financial Services thanks you for your business.");
+        LOG_INFO("module", "mod-tofu-exchange: {} ({}): spirit express used, map {} to map {} ({}).", player->GetName(), player->GetGUID().GetCounter(), from, dest.map, dest.dungeon ? "dungeon" : "corpse");
         return true;
     }
 };

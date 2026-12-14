@@ -7,9 +7,9 @@
  * Scarcity: TofuExchange.Bond.LimitScope picks where TofuExchange.Bond.MaxPerTerm applies. 1 (per character): a character may hold at most that many unmatured bonds of each term in its bags and bank, counted with Player::GetItemCount when the bond page opens and again at purchase, on that player's own map thread (bonds are bind on pickup, so they cannot reach anyone else); no recount runs. 0 (server-wide): at most that many exist in the world. The world thread recounts every 5 seconds (WorldScript::OnUpdate, which runs after every map thread has finished): unmatured bonds in online players' bags and banks, plus offline holders' item_instance rows whose real-time remaining duration (duration minus the seconds since logout_time) is above 0, plus guild bank rows. Purchases between two recounts are added as reservations, so two players cannot both take the last bond.
  * Maturing: the unmatured items have a duration with flagsCustom 1 (real time), so it ticks while the holder is offline and catches up at login. When it ends, the core calls ItemScript::OnExpire (ScriptName item_tofu_exchange_bond) and then destroys the bond. OnExpire rolls the outcome (conf odds) and queues the result item for that player; PlayerScript::OnPlayerUpdate delivers it on the player's next update: into the bags, or by mail from the broker when the bags are full. Expiry during login runs before the player is in the world, so the queue is what delivers it.
  * Cashing out: no code; every bond item has a vendor SellPrice (unmatured 75% of face, matured face x 1.10, 1.2315, or 3.0186, defaulted 50%, worthless 1 copper).
- * Repair Rebate Club and Steamwheedle Afterlife Assurance: tofu_exchange_membership.cpp (the spirit healer side of the assurance: tofu_exchange_assurance.cpp). The hub shows their options (Club::AddHubOption), and selects with senders Club::SENDER_FIRST to SENDER_LAST (20 to 39) go to Club::OnSelect.
- * Steamwheedle Loans: tofu_exchange_loan.cpp. The hub shows its option (Loan::AddHubOption), and selects with senders Loan::SENDER_FIRST to SENDER_LAST go to Loan::OnSelect.
- * Education: the hub option Steamwheedle Trade Manuals (TofuExchange.Education.Enable) that opens Gizzlo's vendor window, the npc_vendor list of creature 900080 (the Tome of the Grand Master items of mod-tofu-profession-tomes, module SQL tofu_exchange_2026_12_14_05_education_vendor). The core sells only from a creature with the vendor npcflag, so Gizzlo has npcflag 129 (gossip 1 + vendor 128).
+ * Repair Rebate Club and Coinwhistle Spirit Express (Afterlife Assurance in code): tofu_exchange_membership.cpp (the spirit healer side of the assurance: tofu_exchange_assurance.cpp). The hub shows their options (Club::AddHubOption), and selects with senders Club::SENDER_FIRST to SENDER_LAST (20 to 39) go to Club::OnSelect.
+ * Blackwater Lending (loans): tofu_exchange_loan.cpp. The hub shows its option (Loan::AddHubOption), and selects with senders Loan::SENDER_FIRST to SENDER_LAST go to Loan::OnSelect.
+ * Education: the hub option Everlook Trade Academy (TofuExchange.Education.Enable) that opens Gizzlo's vendor window, the npc_vendor list of creature 900080 (the Tome of the Grand Master items of mod-tofu-profession-tomes, module SQL tofu_exchange_2026_12_14_05_education_vendor). The core sells only from a creature with the vendor npcflag, so Gizzlo has npcflag 129 (gossip 1 + vendor 128).
  */
 
 #include "tofu_exchange_loan.h"
@@ -365,7 +365,7 @@ namespace TofuExchange
         Club::AddHubOption(player);
         Loan::AddHubOption(player);
         if (GetConf().education)
-            AddGossipItemFor(player, GOSSIP_ICON_VENDOR, "Steamwheedle Trade Manuals", SENDER_EDUCATION, 0);
+            AddGossipItemFor(player, GOSSIP_ICON_VENDOR, "Everlook Trade Academy", SENDER_EDUCATION, 0);
         SendGossipMenuFor(player, TEXT_HUB, creature);
     }
 
