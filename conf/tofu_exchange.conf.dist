@@ -44,3 +44,36 @@ TofuExchange.Bond.Term7Day.DefaultChance = 10
 
 TofuExchange.Bond.Term14Day.FullChance = 80
 TofuExchange.Bond.Term14Day.DefaultChance = 12
+
+###################################################################################################
+# Coinwhistle Repair Rebate Club (Gizzlo's weekly membership; src/tofu_exchange_membership.cpp)
+#
+# Joining takes the week's premium; every repair (own gold or guild bank) is mailed back right away, up to the week's cap. The premium is taken again at each 7-day deadline until the character cancels or cannot pay. Brackets by character level at payment: 1to29, 30to59, 60to69, 70to79, 80. Amounts in whole gold.
+# While the club is off (either switch 0), Gizzlo hides it, repairs are not rebated, and no premium is taken; deadlines that pass in that time are handled when it is turned back on.
+###################################################################################################
+
+#    TofuExchange.Rebate.Enable
+#        Description: Gizzlo offers the Repair Rebate Club (also needs TofuExchange.Enable = 1).
+#        Default:     0
+
+TofuExchange.Rebate.Enable = 0
+
+#    TofuExchange.Rebate.Premium.<bracket>
+#        Description: Weekly premium in gold.
+#        Default:     1, 5, 15, 30, 75
+
+TofuExchange.Rebate.Premium.1to29 = 1
+TofuExchange.Rebate.Premium.30to59 = 5
+TofuExchange.Rebate.Premium.60to69 = 15
+TofuExchange.Rebate.Premium.70to79 = 30
+TofuExchange.Rebate.Premium.80 = 75
+
+#    TofuExchange.Rebate.Cap.<bracket>
+#        Description: Most gold rebated in one paid week (the bracket at payment time).
+#        Default:     10, 50, 150, 300, 750
+
+TofuExchange.Rebate.Cap.1to29 = 10
+TofuExchange.Rebate.Cap.30to59 = 50
+TofuExchange.Rebate.Cap.60to69 = 150
+TofuExchange.Rebate.Cap.70to79 = 300
+TofuExchange.Rebate.Cap.80 = 750

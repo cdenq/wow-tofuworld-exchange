@@ -2,8 +2,10 @@
 // The core calls Add<folder name with '-' replaced by '_'>Scripts() for each module folder in C:\azerothcore\modules.
 
 void AddSC_tofu_exchange();
+void AddSC_tofu_exchange_membership();
 
 void Addmod_tofu_exchangeScripts()
 {
     AddSC_tofu_exchange();
+    AddSC_tofu_exchange_membership();
 }

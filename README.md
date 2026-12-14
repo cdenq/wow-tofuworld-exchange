@@ -12,15 +12,25 @@ Gizzlo Coinwhistle <Bond Broker> (creature 900080, model of Viznik Goldgrubber) 
 - Maturity: `ItemScript::OnExpire` rolls the conf odds and the player receives the result on the next update (bags, or mail from Gizzlo when the bags are full or the bond expired just before logout). Matured certificates pay face x 1.10, 1.25, or 1.60 at any vendor (green, blue, epic); defaulted ones 50% (grey); worthless ones 1 copper (grey). Results are bind on pickup.
 - A bond in a guild bank does not tick (the core ticks only items in a player's bags and bank).
 
+## Coinwhistle Repair Rebate Club
+
+A weekly per-character membership sold by Gizzlo (`src/tofu_exchange_membership.cpp`, off unless `TofuExchange.Rebate.Enable = 1`).
+
+- Joining takes the week's premium (by level bracket at payment: 1g, 5g, 15g, 30g, 75g for levels 1 to 29, 30 to 59, 60 to 69, 70 to 79, 80). Every 7 days the premium is taken again from the old deadline; deadlines missed while offline are paid at login, one per week, stopping at the first one the character cannot afford. Cancel stops renewal without a refund.
+- Every repair (own gold or guild bank) is mailed back right away, up to the week's cap (10g, 50g, 150g, 300g, 750g by bracket). The repair hook fires before the core repairs and carries no cost, so the module computes each item's cost with the core's formula and rebates the items that end at full durability (the core restores an item only when its charge succeeded).
+- Each payment rolls a Member Exclusive mail: N% Landro's Pet Box and N/2% Landro's Gift Box, N = weeks paid before it.
+- State: `acore_characters.tofu_exchange_membership` (product 1), loaded at startup. Gizzlo's first page shows the club option; its page is npc_text 900077 with live status lines built by the script.
+
 ## Files
 
-- `src/tofu_exchange.cpp`, `src/tofu_exchange_loader.cpp`
+- `src/tofu_exchange.cpp`, `src/tofu_exchange_membership.cpp` and `.h` (Repair Rebate Club), `src/tofu_exchange_loader.cpp`
 - `conf/tofu_exchange.conf.dist`
 - `tools/generate_bonds.py`: the one source of the bond items, texts, and prices. It writes the module SQL below and the client item file of wow-tofuworld-internal (`sql/db_world/tofu_2026_12_08_02_bond_client_items.sql` and its revert). Never edit the generated files.
-- `data/sql/db-world/updates/tofu_exchange_2026_12_08_00_bond_broker.sql`: creature_template and creature_template_model 900080, npc_text 900071 to 900075, item_template 900011 to 900049. Re-runnable. No spawn: place with `.npc add 900080`.
+- `data/sql/db-world/updates/tofu_exchange_2026_12_08_00_bond_broker.sql`: creature_template and creature_template_model 900080, npc_text 900071 to 900075 and 900077, item_template 900011 to 900049. Re-runnable. No spawn: place with `.npc add 900080`.
 - `sql-revert/db-world/revert_tofu_exchange_2026_12_08_00_bond_broker.sql`: hand revert, run only after removing the module.
+- `data/sql/db-world/updates/tofu_exchange_2026_12_14_01_repair_rebate_club.sql` (npc_text 900077) and `data/sql/db-characters/updates/tofu_exchange_2026_12_14_00_membership_table.sql` (the membership table), with hand reverts in `sql-revert/db-world/` and `sql-revert/db-characters/`.
 
-Item IDs: unmatured 900011 + term x 4 + amount, matured 900023 + term x 4 + amount, defaulted 900035 + term x 4 + amount, worthless 900047 + term (term 0, 1, 2 = 3, 7, 14 days; amount 0 to 3 = 1,000 to 25,000 gold). Registered in `registry/ids.tsv` of wow-tofuworld-internal: creature 900080, npc_text 900071 to 900075, item 900011 to 900050 (900050 spare).
+Item IDs: unmatured 900011 + term x 4 + amount, matured 900023 + term x 4 + amount, defaulted 900035 + term x 4 + amount, worthless 900047 + term (term 0, 1, 2 = 3, 7, 14 days; amount 0 to 3 = 1,000 to 25,000 gold). Registered in `registry/ids.tsv` of wow-tofuworld-internal: creature 900080, npc_text 900071 to 900075 and 900077, item 900011 to 900050 (900050 spare).
 
 ## Install
 
