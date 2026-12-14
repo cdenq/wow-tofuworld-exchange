@@ -9,8 +9,10 @@
  * Cashing out: no code; every bond item has a vendor SellPrice (unmatured 75% of face, matured face x 1.10, 1.25, or 1.60, defaulted 50%, worthless 1 copper).
  * Thieves page: a hub option that opens npc_text 900078 (Gizzlo on the Present Thief of the GM Island mansion's wine cellar) with Back to the hub.
  * Repair Rebate Club: tofu_exchange_membership.cpp. The hub shows its option (Club::AddHubOption), and selects with senders Club::SENDER_FIRST to SENDER_LAST go to Club::OnSelect.
+ * Steamwheedle Perpetual Advance (loans): tofu_exchange_loan.cpp. The hub shows its option (Loan::AddHubOption), and selects with senders Loan::SENDER_FIRST to SENDER_LAST go to Loan::OnSelect.
  */
 
+#include "tofu_exchange_loan.h"
 #include "tofu_exchange_membership.h"
 
 #include "Chat.h"
@@ -311,6 +313,7 @@ namespace TofuExchange
         }
         AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, "Bonds", SENDER_BONDS, 0);
         Club::AddHubOption(player);
+        Loan::AddHubOption(player);
         AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Given your success, do you not get thieves, Gizzlo?", SENDER_THIEVES, 0);
         SendGossipMenuFor(player, TEXT_HUB, creature);
     }
@@ -445,6 +448,9 @@ public:
     {
         // Club pages; false means its Back option or the club is off, so the hub shows.
         if (Club::OnSelect(player, creature, sender, action))
+            return true;
+        // Loan pages; false means its Back option or loans are off, so the hub shows.
+        if (Loan::OnSelect(player, creature, sender, action))
             return true;
 
         switch (sender)

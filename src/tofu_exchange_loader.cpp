@@ -3,9 +3,11 @@
 
 void AddSC_tofu_exchange();
 void AddSC_tofu_exchange_membership();
+void AddSC_tofu_exchange_loan();
 
 void Addmod_tofu_exchangeScripts()
 {
     AddSC_tofu_exchange();
     AddSC_tofu_exchange_membership();
+    AddSC_tofu_exchange_loan();
 }
