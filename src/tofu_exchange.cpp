@@ -7,7 +7,6 @@
  * Scarcity: at most TofuExchange.Bond.MaxPerTerm unmatured bonds of each term exist in the world. The world thread recounts every 5 seconds (WorldScript::OnUpdate, which runs after every map thread has finished): unmatured bonds in online players' bags and banks, plus offline holders' item_instance rows whose real-time remaining duration (duration minus the seconds since logout_time) is above 0, plus guild bank rows. Purchases between two recounts are added as reservations, so two players cannot both take the last bond.
  * Maturing: the unmatured items have a duration with flagsCustom 1 (real time), so it ticks while the holder is offline and catches up at login. When it ends, the core calls ItemScript::OnExpire (ScriptName item_tofu_exchange_bond) and then destroys the bond. OnExpire rolls the outcome (conf odds) and queues the result item for that player; PlayerScript::OnPlayerUpdate delivers it on the player's next update: into the bags, or by mail from the broker when the bags are full. Expiry during login runs before the player is in the world, so the queue is what delivers it.
  * Cashing out: no code; every bond item has a vendor SellPrice (unmatured 75% of face, matured face x 1.10, 1.2315, or 3.0186, defaulted 50%, worthless 1 copper).
- * Thieves page: a hub option that opens npc_text 900078 (Gizzlo on the Present Thief of the GM Island mansion's wine cellar) with Back to the hub.
  * Repair Rebate Club: tofu_exchange_membership.cpp. The hub shows its option (Club::AddHubOption), and selects with senders Club::SENDER_FIRST to SENDER_LAST go to Club::OnSelect.
  * Steamwheedle Perpetual Advance (loans): tofu_exchange_loan.cpp. The hub shows its option (Loan::AddHubOption), and selects with senders Loan::SENDER_FIRST to SENDER_LAST go to Loan::OnSelect.
  * Education: a hub option (TofuExchange.Education.Enable) that opens Gizzlo's vendor window, the npc_vendor list of creature 900080 (the Tome of the Grand Master items of mod-tofu-profession-tomes, module SQL tofu_exchange_2026_12_14_05_education_vendor). The core sells only from a creature with the vendor npcflag, so Gizzlo has npcflag 129 (gossip 1 + vendor 128).
@@ -53,7 +52,6 @@ namespace TofuExchange
     constexpr uint32 TEXT_TERM_FIRST = 900072;         // 900072 to 900074, one per term
     constexpr uint32 TEXT_CLOSED = 900075;
     constexpr uint32 TEXT_HUB = 900076;                // Financial Services hub greeting
-    constexpr uint32 TEXT_THIEVES = 900078;            // the thieves page
 
     constexpr uint32 TERMS = 3;
     constexpr uint32 AMOUNTS = 6;                      // 500, 1,000, 5,000, 10,000, 25,000, 50,000 gold
@@ -73,7 +71,6 @@ namespace TofuExchange
     constexpr uint32 SENDER_TERM = 2;                  // action = term
     constexpr uint32 SENDER_BUY = 3;                   // action = term * AMOUNTS + amount
     constexpr uint32 SENDER_HUB = 4;                   // the Financial Services hub (first page)
-    constexpr uint32 SENDER_THIEVES = 5;               // the thieves page
     constexpr uint32 SENDER_EDUCATION = 50;            // opens the vendor window; 50 to 59 are the Education block
 
     enum Outcome : uint8
@@ -346,21 +343,7 @@ namespace TofuExchange
         Loan::AddHubOption(player);
         if (GetConf().education)
             AddGossipItemFor(player, GOSSIP_ICON_VENDOR, "Education", SENDER_EDUCATION, 0);
-        AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Given your success, do you not get thieves, Gizzlo?", SENDER_THIEVES, 0);
         SendGossipMenuFor(player, TEXT_HUB, creature);
-    }
-
-    // Static lore page about the Present Thief pool; Back returns to the hub.
-    void ShowThieves(Player* player, Creature* creature)
-    {
-        ClearGossipMenuFor(player);
-        if (!GetConf().enable)
-        {
-            SendGossipMenuFor(player, TEXT_CLOSED, creature);
-            return;
-        }
-        AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Back.", SENDER_HUB, 0);
-        SendGossipMenuFor(player, TEXT_THIEVES, creature);
     }
 
     void ShowBonds(Player* player, Creature* creature)
@@ -489,9 +472,6 @@ public:
         {
             case SENDER_BONDS:
                 ShowBonds(player, creature);
-                return true;
-            case SENDER_THIEVES:
-                ShowThieves(player, creature);
                 return true;
             case SENDER_EDUCATION:
             {
