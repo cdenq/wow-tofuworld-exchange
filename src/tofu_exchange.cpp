@@ -9,7 +9,7 @@
  * Cashing out: no code; every bond item has a vendor SellPrice (unmatured 75% of face, matured face x 1.10, 1.2315, or 3.0186, defaulted 50%, worthless 1 copper).
  * Repair Rebate Club and Steamwheedle Afterlife Assurance: tofu_exchange_membership.cpp (the spirit healer side of the assurance: tofu_exchange_assurance.cpp). The hub shows their options (Club::AddHubOption), and selects with senders Club::SENDER_FIRST to SENDER_LAST (20 to 39) go to Club::OnSelect.
  * Steamwheedle Loans: tofu_exchange_loan.cpp. The hub shows its option (Loan::AddHubOption), and selects with senders Loan::SENDER_FIRST to SENDER_LAST go to Loan::OnSelect.
- * Education: a hub option (TofuExchange.Education.Enable) that opens Gizzlo's vendor window, the npc_vendor list of creature 900080 (the Tome of the Grand Master items of mod-tofu-profession-tomes, module SQL tofu_exchange_2026_12_14_05_education_vendor). The core sells only from a creature with the vendor npcflag, so Gizzlo has npcflag 129 (gossip 1 + vendor 128).
+ * Education: the hub option Steamwheedle Trade Manuals (TofuExchange.Education.Enable) that opens Gizzlo's vendor window, the npc_vendor list of creature 900080 (the Tome of the Grand Master items of mod-tofu-profession-tomes, module SQL tofu_exchange_2026_12_14_05_education_vendor). The core sells only from a creature with the vendor npcflag, so Gizzlo has npcflag 129 (gossip 1 + vendor 128).
  */
 
 #include "tofu_exchange_loan.h"
@@ -365,7 +365,7 @@ namespace TofuExchange
         Club::AddHubOption(player);
         Loan::AddHubOption(player);
         if (GetConf().education)
-            AddGossipItemFor(player, GOSSIP_ICON_VENDOR, "Education", SENDER_EDUCATION, 0);
+            AddGossipItemFor(player, GOSSIP_ICON_VENDOR, "Steamwheedle Trade Manuals", SENDER_EDUCATION, 0);
         SendGossipMenuFor(player, TEXT_HUB, creature);
     }
 

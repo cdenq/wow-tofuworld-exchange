@@ -58,7 +58,7 @@ TofuExchange.Bond.VentureCo.DefaultChance = 50
 ###################################################################################################
 
 #    TofuExchange.Education.Enable
-#        Description: Gizzlo's hub shows Education, which opens his vendor window (also needs TofuExchange.Enable = 1).
+#        Description: Gizzlo's hub shows Steamwheedle Trade Manuals, which opens his vendor window (also needs TofuExchange.Enable = 1).
 #        Default:     0
 
 TofuExchange.Education.Enable = 0
