@@ -2,7 +2,7 @@
 
 Tofu Worldview module, deployed as `mod-tofu-exchange` (loader `Addmod_tofu_exchangeScripts`). Built for the mod-playerbots fork of AzerothCore (branch Playerbot); it has no mod-playerbots dependency.
 
-Gizzlo Coinwhistle <Bond Broker> (creature 900080, model of Viznik Goldgrubber) sells bonds. A bond is an item with a real-time timer; when the timer ends it turns into a matured, defaulted, or worthless certificate, which any vendor buys.
+Gizzlo Coinwhistle <Financial Services> (creature 900080, model of Viznik Goldgrubber) sells bonds and the Repair Rebate Club from his first page, the Financial Services hub. A bond is an item with a real-time timer; when the timer ends it turns into a matured, defaulted, or worthless certificate, which any vendor buys.
 
 ## How it works
 
@@ -26,11 +26,11 @@ A weekly per-character membership sold by Gizzlo (`src/tofu_exchange_membership.
 - `src/tofu_exchange.cpp`, `src/tofu_exchange_membership.cpp` and `.h` (Repair Rebate Club), `src/tofu_exchange_loader.cpp`
 - `conf/tofu_exchange.conf.dist`
 - `tools/generate_bonds.py`: the one source of the bond items, texts, and prices. It writes the module SQL below and the client item file of wow-tofuworld-internal (`sql/db_world/tofu_2026_12_08_02_bond_client_items.sql` and its revert). Never edit the generated files.
-- `data/sql/db-world/updates/tofu_exchange_2026_12_08_00_bond_broker.sql`: creature_template and creature_template_model 900080, npc_text 900071 to 900075 and 900077, item_template 900011 to 900049. Re-runnable. No spawn: place with `.npc add 900080`.
+- `data/sql/db-world/updates/tofu_exchange_2026_12_08_00_bond_broker.sql`: creature_template and creature_template_model 900080, npc_text 900071 to 900076, item_template 900011 to 900049. Re-runnable. No spawn: place with `.npc add 900080`.
 - `sql-revert/db-world/revert_tofu_exchange_2026_12_08_00_bond_broker.sql`: hand revert, run only after removing the module.
 - `data/sql/db-world/updates/tofu_exchange_2026_12_14_01_repair_rebate_club.sql` (npc_text 900077) and `data/sql/db-characters/updates/tofu_exchange_2026_12_14_00_membership_table.sql` (the membership table), with hand reverts in `sql-revert/db-world/` and `sql-revert/db-characters/`.
 
-Item IDs: unmatured 900011 + term x 4 + amount, matured 900023 + term x 4 + amount, defaulted 900035 + term x 4 + amount, worthless 900047 + term (term 0, 1, 2 = 3, 7, 14 days; amount 0 to 3 = 1,000 to 25,000 gold). Registered in `registry/ids.tsv` of wow-tofuworld-internal: creature 900080, npc_text 900071 to 900075 and 900077, item 900011 to 900050 (900050 spare).
+Item IDs: unmatured 900011 + term x 4 + amount, matured 900023 + term x 4 + amount, defaulted 900035 + term x 4 + amount, worthless 900047 + term (term 0, 1, 2 = 3, 7, 14 days; amount 0 to 3 = 1,000 to 25,000 gold). Registered in `registry/ids.tsv` of wow-tofuworld-internal: creature 900080, npc_text 900071 to 900077, item 900011 to 900050 (900050 spare).
 
 ## Install
 

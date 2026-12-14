@@ -7,7 +7,10 @@
  * Scarcity: at most TofuExchange.Bond.MaxPerTerm unmatured bonds of each term exist in the world. The world thread recounts every 5 seconds (WorldScript::OnUpdate, which runs after every map thread has finished): unmatured bonds in online players' bags and banks, plus offline holders' item_instance rows whose real-time remaining duration (duration minus the seconds since logout_time) is above 0, plus guild bank rows. Purchases between two recounts are added as reservations, so two players cannot both take the last bond.
  * Maturing: the unmatured items have a duration with flagsCustom 1 (real time), so it ticks while the holder is offline and catches up at login. When it ends, the core calls ItemScript::OnExpire (ScriptName item_tofu_exchange_bond) and then destroys the bond. OnExpire rolls the outcome (conf odds) and queues the result item for that player; PlayerScript::OnPlayerUpdate delivers it on the player's next update: into the bags, or by mail from the broker when the bags are full. Expiry during login runs before the player is in the world, so the queue is what delivers it.
  * Cashing out: no code; every bond item has a vendor SellPrice (unmatured 75% of face, matured face x 1.10, 1.25, or 1.60, defaulted 50%, worthless 1 copper).
+ * Repair Rebate Club: tofu_exchange_membership.cpp. The hub shows its option (Club::AddHubOption), and selects with senders Club::SENDER_FIRST to SENDER_LAST go to Club::OnSelect.
  */
+
+#include "tofu_exchange_membership.h"
 
 #include "Chat.h"
 #include "Config.h"
@@ -304,6 +307,7 @@ namespace TofuExchange
             return;
         }
         AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, "Bonds", SENDER_BONDS, 0);
+        Club::AddHubOption(player);
         SendGossipMenuFor(player, TEXT_HUB, creature);
     }
 
@@ -422,6 +426,10 @@ public:
 
     bool OnGossipSelect(Player* player, Creature* creature, uint32 sender, uint32 action) override
     {
+        // Club pages; false means its Back option or the club is off, so the hub shows.
+        if (Club::OnSelect(player, creature, sender, action))
+            return true;
+
         switch (sender)
         {
             case SENDER_BONDS:
