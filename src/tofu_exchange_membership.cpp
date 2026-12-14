@@ -103,7 +103,7 @@ namespace TofuExchange::Club
         std::array<ProductConf, PRODUCTS> product =
         { {
             { false, { 1, 5, 15, 30, 75 }, { 0, 0, 0, 0, 0 } },
-            { false, { 1, 3, 8, 15, 25 }, { 0, 0, 0, 0, 0 } },
+            { false, { 10, 30, 80, 150, 250 }, { 0, 0, 0, 0, 0 } },
         } };
     };
 

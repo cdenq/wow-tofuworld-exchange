@@ -111,13 +111,13 @@ TofuExchange.Assurance.Enable = 0
 
 #    TofuExchange.Assurance.Premium.<bracket>
 #        Description: Weekly premium in gold.
-#        Default:     1, 3, 8, 15, 25
+#        Default:     10, 30, 80, 150, 250
 
-TofuExchange.Assurance.Premium.1to29 = 1
-TofuExchange.Assurance.Premium.30to59 = 3
-TofuExchange.Assurance.Premium.60to69 = 8
-TofuExchange.Assurance.Premium.70to79 = 15
-TofuExchange.Assurance.Premium.80 = 25
+TofuExchange.Assurance.Premium.1to29 = 10
+TofuExchange.Assurance.Premium.30to59 = 30
+TofuExchange.Assurance.Premium.60to69 = 80
+TofuExchange.Assurance.Premium.70to79 = 150
+TofuExchange.Assurance.Premium.80 = 250
 
 ###################################################################################################
 # Steamwheedle Loans (Gizzlo's per-character loan; src/tofu_exchange_loan.cpp)
