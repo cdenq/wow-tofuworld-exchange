@@ -16,10 +16,16 @@
 TofuExchange.Enable = 0
 
 #    TofuExchange.Bond.MaxPerTerm
-#        Description: Unmatured bonds of one term (all six amounts together) that may exist in the world at once. Gizzlo refuses to sell more while that many exist. GM-spawned bonds count.
+#        Description: Unmatured bonds of one term (all six amounts together) allowed at once, in the scope TofuExchange.Bond.LimitScope picks. Gizzlo refuses to sell more while that many exist. GM-spawned bonds count.
 #        Default:     3
 
 TofuExchange.Bond.MaxPerTerm = 3
+
+#    TofuExchange.Bond.LimitScope
+#        Description: Where MaxPerTerm applies. 0 = server-wide (all characters together, recounted every 5 seconds). 1 = per character (bonds of that term in the character's bags and bank; bonds are bind on pickup).
+#        Default:     0
+
+TofuExchange.Bond.LimitScope = 0
 
 #    TofuExchange.Bond.KirinTor.FullChance
 #    TofuExchange.Bond.KirinTor.DefaultChance
