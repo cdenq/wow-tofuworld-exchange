@@ -133,7 +133,7 @@ TofuExchange.Assurance.Premium.80 = 250
 TofuExchange.Loan.Enable = 0
 
 #    TofuExchange.Loan.FeePercent
-#        Description: Fee added to the amount borrowed, in percent (0 to 1000). Applies to new loans; open loans keep what they owe. The page text (npc_text 900079) says "a quarter", so change it too when this is not 25.
-#        Default:     25
+#        Description: Fee added to the amount borrowed, in percent (0 to 1000). Applies to new loans; open loans keep what they owe. The page text (npc_text 900079) says "a fifth", so change it too when this is not 20.
+#        Default:     20
 
-TofuExchange.Loan.FeePercent = 25
+TofuExchange.Loan.FeePercent = 20
