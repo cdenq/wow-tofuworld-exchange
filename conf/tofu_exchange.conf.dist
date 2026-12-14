@@ -16,34 +16,34 @@
 TofuExchange.Enable = 0
 
 #    TofuExchange.Bond.MaxPerTerm
-#        Description: Unmatured bonds of one term (all four amounts together) that may exist in the world at once. Gizzlo refuses to sell more while that many exist. GM-spawned bonds count.
+#        Description: Unmatured bonds of one term (all six amounts together) that may exist in the world at once. Gizzlo refuses to sell more while that many exist. GM-spawned bonds count.
 #        Default:     3
 
 TofuExchange.Bond.MaxPerTerm = 3
 
-#    TofuExchange.Bond.Term3Day.FullChance
-#    TofuExchange.Bond.Term3Day.DefaultChance
-#        Description: Kirin Tor Treasury Note (3 days, low risk), percent. Worthless = 100 - FullChance - DefaultChance.
-#        Default:     90, 7
+#    TofuExchange.Bond.KirinTor.FullChance
+#    TofuExchange.Bond.KirinTor.DefaultChance
+#        Description: Kirin Tor Treasury Note (31 days, low risk), percent. Worthless = 100 - FullChance - DefaultChance. The defaults give every bond the same expected return per day (the payouts are in tools/generate_bonds.py).
+#        Default:     93, 5
 
-TofuExchange.Bond.Term3Day.FullChance = 90
-TofuExchange.Bond.Term3Day.DefaultChance = 7
+TofuExchange.Bond.KirinTor.FullChance = 93
+TofuExchange.Bond.KirinTor.DefaultChance = 5
 
-#    TofuExchange.Bond.Term7Day.FullChance
-#    TofuExchange.Bond.Term7Day.DefaultChance
-#        Description: Steamwheedle Cartel Bond (7 days, medium risk), percent.
-#        Default:     85, 10
+#    TofuExchange.Bond.Steamwheedle.FullChance
+#    TofuExchange.Bond.Steamwheedle.DefaultChance
+#        Description: Steamwheedle Cartel Bond (15 days, medium risk), percent.
+#        Default:     77, 15
 
-TofuExchange.Bond.Term7Day.FullChance = 85
-TofuExchange.Bond.Term7Day.DefaultChance = 10
+TofuExchange.Bond.Steamwheedle.FullChance = 77
+TofuExchange.Bond.Steamwheedle.DefaultChance = 15
 
-#    TofuExchange.Bond.Term14Day.FullChance
-#    TofuExchange.Bond.Term14Day.DefaultChance
-#        Description: Venture Co. Opportunity Bond (14 days, high risk), percent.
-#        Default:     80, 12
+#    TofuExchange.Bond.VentureCo.FullChance
+#    TofuExchange.Bond.VentureCo.DefaultChance
+#        Description: Venture Co. Opportunity Bond (3 days, high risk), percent.
+#        Default:     25, 50
 
-TofuExchange.Bond.Term14Day.FullChance = 80
-TofuExchange.Bond.Term14Day.DefaultChance = 12
+TofuExchange.Bond.VentureCo.FullChance = 25
+TofuExchange.Bond.VentureCo.DefaultChance = 50
 
 ###################################################################################################
 # Coinwhistle Repair Rebate Club (Gizzlo's weekly membership; src/tofu_exchange_membership.cpp)

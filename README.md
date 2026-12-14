@@ -6,10 +6,10 @@ Gizzlo Coinwhistle <Financial Services> (creature 900080, model of Viznik Goldgr
 
 ## How it works
 
-- Gossip: three terms, then four amounts. Kirin Tor Treasury Note (3 days, low risk), Steamwheedle Cartel Bond (7 days, medium risk), Venture Co. Opportunity Bond (14 days, high risk); 1,000, 5,000, 10,000, or 25,000 gold each. The confirm box shows the price.
+- Gossip: three terms, then six amounts. Kirin Tor Treasury Note (31 days, low risk), Steamwheedle Cartel Bond (15 days, medium risk), Venture Co. Opportunity Bond (3 days, high risk); 500, 1,000, 5,000, 10,000, 25,000, or 50,000 gold each. With the default odds every bond has the same expected return per day (about 0.155%). The confirm box shows the price.
 - Scarcity: at most `TofuExchange.Bond.MaxPerTerm` (3) unmatured bonds of each term exist in the world. The world thread recounts every 5 seconds: online players' bags and banks, offline holders' `item_instance` rows whose real-time duration has not run out, and guild banks. GM-spawned bonds count.
 - Bonds: not unique, stack 1, tradable by trade window (the core refuses mail and AH for timed items). The timer runs while offline (`flagsCustom` 1). Any vendor buys an unmatured bond for 75% of its face value.
-- Maturity: `ItemScript::OnExpire` rolls the conf odds and the player receives the result on the next update (bags, or mail from Gizzlo when the bags are full or the bond expired just before logout). Matured certificates pay face x 1.10, 1.25, or 1.60 at any vendor (green, blue, epic); defaulted ones 50% (grey); worthless ones 1 copper (grey). Results are bind on pickup.
+- Maturity: `ItemScript::OnExpire` rolls the conf odds and the player receives the result on the next update (bags, or mail from Gizzlo when the bags are full or the bond expired just before logout). Matured certificates pay face x 1.10, 1.2315, or 3.0186 at any vendor (green, blue, epic); defaulted ones 50% (grey); worthless ones 1 copper (grey). Results are bind on pickup.
 - A bond in a guild bank does not tick (the core ticks only items in a player's bags and bank).
 
 ## Coinwhistle Repair Rebate Club
@@ -35,12 +35,12 @@ A per-character loan sold by Gizzlo (`src/tofu_exchange_loan.cpp`, off unless `T
 - `src/tofu_exchange.cpp`, `src/tofu_exchange_membership.cpp` and `.h` (Repair Rebate Club), `src/tofu_exchange_loan.cpp` and `.h` (Steamwheedle Perpetual Advance), `src/tofu_exchange_loader.cpp`
 - `conf/tofu_exchange.conf.dist`
 - `tools/generate_bonds.py`: the one source of the bond items, texts, and prices. It writes the module SQL below and the client item file of wow-tofuworld-internal (`sql/db_world/tofu_2026_12_08_02_bond_client_items.sql` and its revert). Never edit the generated files.
-- `data/sql/db-world/updates/tofu_exchange_2026_12_08_00_bond_broker.sql`: creature_template and creature_template_model 900080, npc_text 900071 to 900076, item_template 900011 to 900049. Re-runnable. No spawn: place with `.npc add 900080`.
+- `data/sql/db-world/updates/tofu_exchange_2026_12_08_00_bond_broker.sql`: creature_template and creature_template_model 900080, npc_text 900071 to 900076, item_template 900011 to 900067. Re-runnable. No spawn: place with `.npc add 900080`.
 - `sql-revert/db-world/revert_tofu_exchange_2026_12_08_00_bond_broker.sql`: hand revert, run only after removing the module.
 - `data/sql/db-world/updates/tofu_exchange_2026_12_14_01_repair_rebate_club.sql` (npc_text 900077) and `data/sql/db-characters/updates/tofu_exchange_2026_12_14_00_membership_table.sql` (the membership table), with hand reverts in `sql-revert/db-world/` and `sql-revert/db-characters/`.
 - `data/sql/db-characters/updates/tofu_exchange_2026_12_14_03_loan_table.sql` (the loan table) and `data/sql/db-world/updates/tofu_exchange_2026_12_14_04_loan_page.sql` (npc_text 900079), with hand reverts in the same folders.
 
-Item IDs: unmatured 900011 + term x 4 + amount, matured 900023 + term x 4 + amount, defaulted 900035 + term x 4 + amount, worthless 900047 + term (term 0, 1, 2 = 3, 7, 14 days; amount 0 to 3 = 1,000 to 25,000 gold). Registered in `registry/ids.tsv` of wow-tofuworld-internal: creature 900080, npc_text 900071 to 900079, item 900011 to 900050 (900050 spare).
+Item IDs (term 0, 1, 2 = Kirin Tor, Steamwheedle, Venture Co.; amount 0 to 5 = 500 to 50,000 gold): 1,000 to 25,000 gold (amount 1 to 4, a = amount - 1) unmatured 900011 + term x 4 + a, matured 900023 + term x 4 + a, defaulted 900035 + term x 4 + a; 500 and 50,000 gold (e = 0 or 1) unmatured 900050 + term x 2 + e, matured 900056 + term x 2 + e, defaulted 900062 + term x 2 + e; worthless 900047 + term. Registered in `registry/ids.tsv` of wow-tofuworld-internal: creature 900080, npc_text 900071 to 900079, item 900011 to 900067.
 
 ## Install
 
@@ -48,4 +48,4 @@ Item IDs: unmatured 900011 + term x 4 + amount, matured 900023 + term x 4 + amou
 2. Copy `tofu_exchange.conf.dist` to `configs\modules\tofu_exchange.conf` and set `TofuExchange.Enable = 1`.
 3. Publish the client patch with the bond item records, start the worldserver (the updater applies the module SQL), then `.npc add 900080`.
 
-Startup log line: `mod-tofu-exchange: bond broker enabled (max 3 per term; full/default/worthless 90/7/3, 85/10/5, 80/12/8).`
+Startup log line: `mod-tofu-exchange: bond broker enabled (max 3 per term; full/default/worthless Kirin Tor 93/5/2, Steamwheedle 77/15/8, Venture Co. 25/50/25).`

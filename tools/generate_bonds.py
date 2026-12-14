@@ -2,7 +2,7 @@
 """Generate the Financial Services (bond broker) SQL of wow-tofuworld-exchange (mod-tofu-exchange).
 
 One source for every bond item: this file. It writes four files:
-  <module>/data/sql/db-world/updates/tofu_exchange_2026_12_08_00_bond_broker.sql   (creature, model, npc_text, 39 items)
+  <module>/data/sql/db-world/updates/tofu_exchange_2026_12_08_00_bond_broker.sql   (creature, model, npc_text, 57 items)
   <module>/sql-revert/db-world/revert_tofu_exchange_2026_12_08_00_bond_broker.sql
   <internal>/sql/db_world/<client file>.sql   (item_dbc rows and "-- client-item:" lines for the client build, step 1e)
   <internal>/sql/revert/db_world/revert_<client file>.sql
@@ -10,12 +10,18 @@ One source for every bond item: this file. It writes four files:
 Usage: python3 -I tools/generate_bonds.py --module . --internal ../wow-tofuworld-internal --client-file tofu_2026_12_08_02_bond_client_items
 Never edit the generated files; change this script and run it again.
 
-Item ID layout (must match src/tofu_exchange.cpp):
-  unmatured  900011 + term * 4 + amount   (900011 to 900022)
-  matured    900023 + term * 4 + amount   (900023 to 900034)
-  defaulted  900035 + term * 4 + amount   (900035 to 900046)
-  worthless  900047 + term                (900047 to 900049)
-  term 0, 1, 2 = 3, 7, 14 days; amount 0, 1, 2, 3 = 1,000, 5,000, 10,000, 25,000 gold.
+Item ID layout (must match src/tofu_exchange.cpp, ItemEntry):
+  term 0, 1, 2 = Kirin Tor (31 days), Steamwheedle (15 days), Venture Co. (3 days).
+  amount 0 to 5 = 500, 1,000, 5,000, 10,000, 25,000, 50,000 gold.
+  Amounts 1 to 4 keep the first block (a = amount - 1), so bonds issued before the six sizes stay valid:
+    unmatured  900011 + term * 4 + a   (900011 to 900022)
+    matured    900023 + term * 4 + a   (900023 to 900034)
+    defaulted  900035 + term * 4 + a   (900035 to 900046)
+  Amounts 0 and 5 use the second block (e = 0 for 500, 1 for 50,000):
+    unmatured  900050 + term * 2 + e   (900050 to 900055)
+    matured    900056 + term * 2 + e   (900056 to 900061)
+    defaulted  900062 + term * 2 + e   (900062 to 900067)
+  worthless  900047 + term (900047 to 900049), one per term.
 """
 import argparse
 import os
@@ -33,9 +39,13 @@ UNMATURED_FIRST = 900011
 MATURED_FIRST = 900023
 DEFAULTED_FIRST = 900035
 WORTHLESS_FIRST = 900047
-ITEM_LAST = 900049
+EXTRA_UNMATURED_FIRST = 900050
+EXTRA_MATURED_FIRST = 900056
+EXTRA_DEFAULTED_FIRST = 900062
+ITEM_LAST = 900067
 
-AMOUNTS = [1000, 5000, 10000, 25000]
+AMOUNTS = [500, 1000, 5000, 10000, 25000, 50000]
+GOLD_CAP_COPPER = 2147483647
 DEFAULT_RECOVERY = 0.5
 EARLY_CASHOUT = 0.75
 WORTHLESS_SELL_COPPER = 1
@@ -50,22 +60,22 @@ DISPLAY_WORTHLESS = 8628  # INV_Misc_Note_04
 
 TERMS = [
     {
-        'days': 3, 'issuer': 'Kirin Tor Treasury Note', 'multiplier': 1.10, 'matured_quality': 2, 'display': 1097,  # INV_Scroll_05
-        'unmatured': 'Issued by the Treasury of Dalaran. Face value {face} gold, maturing in 3 days. Any vendor will redeem it early for {early} gold.',
+        'days': 31, 'issuer': 'Kirin Tor Treasury Note', 'multiplier': 1.10, 'matured_quality': 2, 'display': 1097,  # INV_Scroll_05
+        'unmatured': 'Issued by the Treasury of Dalaran. Face value {face} gold, maturing in 31 days. Any vendor will redeem it early for {early} gold.',
         'matured': 'Stamped PAID IN FULL by the Treasury of Dalaran. Any vendor will redeem it for {payout} gold.',
         'defaulted': 'Payments suspended pending an inquiry into the Nexus. Any vendor will pay {recovery} gold for what is left.',
         'worthless': 'The Treasury of Dalaran has no record of this note.',
     },
     {
-        'days': 7, 'issuer': 'Steamwheedle Cartel Bond', 'multiplier': 1.25, 'matured_quality': 3, 'display': 7743,  # INV_Misc_Note_02
-        'unmatured': 'Backed by the trade fleet of the Steamwheedle Cartel. Face value {face} gold, maturing in 7 days. Any vendor will redeem it early for {early} gold.',
+        'days': 15, 'issuer': 'Steamwheedle Cartel Bond', 'multiplier': 1.2315, 'matured_quality': 3, 'display': 7743,  # INV_Misc_Note_02
+        'unmatured': 'Backed by the trade fleet of the Steamwheedle Cartel. Face value {face} gold, maturing in 15 days. Any vendor will redeem it early for {early} gold.',
         'matured': 'Countersigned by a cartel clerk in Booty Bay. Any vendor will redeem it for {payout} gold.',
         'defaulted': 'The Cartel cites unforeseen pirate activity. Any vendor will pay {recovery} gold for what is left.',
         'worthless': 'The accountants of Booty Bay laughed until they cried.',
     },
     {
-        'days': 14, 'issuer': 'Venture Co. Opportunity Bond', 'multiplier': 1.60, 'matured_quality': 4, 'display': 811,  # INV_Scroll_03
-        'unmatured': 'A once-in-a-lifetime Venture Co. opportunity. Face value {face} gold, maturing in 14 days. Any vendor will redeem it early for {early} gold.',
+        'days': 3, 'issuer': 'Venture Co. Opportunity Bond', 'multiplier': 3.0186, 'matured_quality': 4, 'display': 811,  # INV_Scroll_03
+        'unmatured': 'A once-in-a-lifetime Venture Co. opportunity. Face value {face} gold, maturing in 3 days. Any vendor will redeem it early for {early} gold.',
         'matured': 'Against all odds, the Venture Co. paid. Any vendor will redeem it for {payout} gold.',
         'defaulted': 'Proceeds were reinvested in a lumber mill in Stonetalon, which burned down. Any vendor will pay {recovery} gold for what is left.',
         'worthless': 'The Venture Co. regrets nothing.',
@@ -81,9 +91,9 @@ GREETING = ("So you want to put your gold to work, $n. A bond is simple: you len
             "Need your gold back early? Any vendor will buy a bond for three quarters of what you paid. "
             "Hold it to maturity and collect, if the issuer pays.")
 TERM_TEXTS = [
-    "The Treasury of Dalaran. Three days, ten percent, and the safest paper in Northrend. Mostly.$B$BLow risk.",
-    "The Steamwheedle Cartel. Seven days, twenty-five percent. Their ships usually come in.$B$BMedium risk.",
-    "The Venture Company. Fourteen days, sixty percent. Don't ask what they do with the gold.$B$BHigh risk.",
+    "The Treasury of Dalaran. Thirty-one days, ten percent, and the safest paper in Northrend. Mostly.$B$BLow risk.",
+    "The Steamwheedle Cartel. Fifteen days, twenty-three percent. Their ships usually come in.$B$BMedium risk.",
+    "The Venture Company. Three days, and you could triple your gold. Or lose all of it. Don't ask what they do with the gold.$B$BHigh risk.",
 ]
 CLOSED = "The exchange is closed for an audit, $n. Come back later."
 
@@ -96,36 +106,42 @@ def gold(n):
     return '{:,}'.format(int(round(n)))
 
 
+def item_entry(first_block, extra_block, term, amount):
+    if amount in (0, len(AMOUNTS) - 1):
+        return extra_block + term * 2 + (0 if amount == 0 else 1)
+    return first_block + term * 4 + amount - 1
+
+
 def items():
     rows = []  # (entry, name, display, quality, buy, sell, bonding, duration, flagsCustom, script, description)
     for t, term in enumerate(TERMS):
         for a, face in enumerate(AMOUNTS):
             fields = {'face': gold(face), 'early': gold(face * EARLY_CASHOUT), 'payout': gold(face * term['multiplier']), 'recovery': gold(face * DEFAULT_RECOVERY)}
             label = '%s (%sg)' % (term['issuer'], gold(face))
-            rows.append((UNMATURED_FIRST + t * 4 + a, label, term['display'], 1, face * 10000, int(round(face * EARLY_CASHOUT * 10000)), 0, term['days'] * 86400, 1, 'item_tofu_exchange_bond', term['unmatured'].format(**fields)))
-            rows.append((MATURED_FIRST + t * 4 + a, 'Matured ' + label, term['display'], term['matured_quality'], 0, int(round(face * term['multiplier'] * 10000)), 1, 0, 0, '', term['matured'].format(**fields)))
-            rows.append((DEFAULTED_FIRST + t * 4 + a, 'Defaulted ' + label, DISPLAY_DEFAULTED, 0, 0, int(round(face * DEFAULT_RECOVERY * 10000)), 1, 0, 0, '', term['defaulted'].format(**fields)))
+            rows.append((item_entry(UNMATURED_FIRST, EXTRA_UNMATURED_FIRST, t, a), label, term['display'], 1, face * 10000, int(round(face * EARLY_CASHOUT * 10000)), 0, term['days'] * 86400, 1, 'item_tofu_exchange_bond', term['unmatured'].format(**fields)))
+            rows.append((item_entry(MATURED_FIRST, EXTRA_MATURED_FIRST, t, a), 'Matured ' + label, term['display'], term['matured_quality'], 0, int(round(face * term['multiplier'] * 10000)), 1, 0, 0, '', term['matured'].format(**fields)))
+            rows.append((item_entry(DEFAULTED_FIRST, EXTRA_DEFAULTED_FIRST, t, a), 'Defaulted ' + label, DISPLAY_DEFAULTED, 0, 0, int(round(face * DEFAULT_RECOVERY * 10000)), 1, 0, 0, '', term['defaulted'].format(**fields)))
         rows.append((WORTHLESS_FIRST + t, 'Worthless ' + term['issuer'], DISPLAY_WORTHLESS, 0, 0, WORTHLESS_SELL_COPPER, 1, 0, 0, '', term['worthless']))
     rows.sort()
-    assert [r[0] for r in rows] == list(range(UNMATURED_FIRST, ITEM_LAST + 1)), 'item IDs must be 900011 to 900049 with no gap'
+    assert [r[0] for r in rows] == list(range(UNMATURED_FIRST, ITEM_LAST + 1)), 'item IDs must be 900011 to 900067 with no gap'
     for r in rows:
         assert len(r[10]) <= 255, 'description over 255 characters: %d' % r[0]
-        assert r[4] <= 2147483647 and r[5] <= 4294967295
+        assert r[4] <= GOLD_CAP_COPPER and r[5] <= GOLD_CAP_COPPER, 'price over the gold cap: %d' % r[0]
     return rows
 
 
 def module_sql():
     rows = items()
     out = []
-    out.append('-- wow-tofuworld-exchange: Gizzlo Coinwhistle <%s> (bond broker) and the 39 bond items. Generated by tools/generate_bonds.py; do not edit by hand.' % SUBNAME)
+    out.append('-- wow-tofuworld-exchange: Gizzlo Coinwhistle <%s> (bond broker) and the 57 bond items. Generated by tools/generate_bonds.py; do not edit by hand.' % SUBNAME)
     out.append('-- Changes: creature_template %d (ScriptName npc_tofu_bond_broker, npcflag 1, faction 35, gossip built by the script), creature_template_model %d (display %d, the model of Viznik Goldgrubber 2625, not changed), npc_text %d (Financial Services hub greeting), %d (bond page), %d to %d (term menus), %d (closed); item_template %d to %d. No stock rows change. No spawn: place with .npc add %d.' % (NPC_ENTRY, NPC_ENTRY, NPC_DISPLAY, TEXT_HUB, TEXT_GREETING, TEXT_TERM_FIRST, TEXT_TERM_FIRST + 2, TEXT_CLOSED, UNMATURED_FIRST, ITEM_LAST, NPC_ENTRY))
-    out.append('-- Items: unmatured %d to %d (Quality 1, duration 3, 7, or 14 days in real time: flagsCustom 1; BuyPrice = face value, read by the module; SellPrice = 75%% of face; tradable; ScriptName item_tofu_exchange_bond), matured %d to %d (Quality 2, 3, 4 by term; bind on pickup; SellPrice = face x 1.10, 1.25, 1.60), defaulted %d to %d (Quality 0; bind on pickup; SellPrice = 50%% of face), worthless %d to %d (Quality 0; bind on pickup; SellPrice 1 copper). All class 15 subclass 0, stack 1, not unique.' % (UNMATURED_FIRST, UNMATURED_FIRST + 11, MATURED_FIRST, MATURED_FIRST + 11, DEFAULTED_FIRST, DEFAULTED_FIRST + 11, WORTHLESS_FIRST, ITEM_LAST))
+    out.append('-- Items (face 500, 1,000, 5,000, 10,000, 25,000, 50,000 gold): unmatured %d to %d and %d to %d (Quality 1, duration 31, 15, or 3 days in real time: flagsCustom 1; BuyPrice = face value, read by the module; SellPrice = 75%% of face; tradable; ScriptName item_tofu_exchange_bond), matured %d to %d and %d to %d (Quality 2, 3, 4 by term; bind on pickup; SellPrice = face x 1.10, 1.2315, 3.0186), defaulted %d to %d and %d to %d (Quality 0; bind on pickup; SellPrice = 50%% of face), worthless %d to %d (Quality 0; bind on pickup; SellPrice 1 copper). All class 15 subclass 0, stack 1, not unique.' % (UNMATURED_FIRST, UNMATURED_FIRST + 11, EXTRA_UNMATURED_FIRST, EXTRA_UNMATURED_FIRST + 5, MATURED_FIRST, MATURED_FIRST + 11, EXTRA_MATURED_FIRST, EXTRA_MATURED_FIRST + 5, DEFAULTED_FIRST, DEFAULTED_FIRST + 11, EXTRA_DEFAULTED_FIRST, EXTRA_DEFAULTED_FIRST + 5, WORTHLESS_FIRST, WORTHLESS_FIRST + 2))
     out.append('-- Client: the client Item.dbc rows come from the internal repo file sql/db_world/<client file> (item_dbc and "-- client-item:" lines); without them the items show no tooltip and cannot be right-clicked.')
     out.append('-- Schema: acore_world. Applied by the worldserver updater as a module file (state MODULE). Re-runnable: DELETE, then INSERT with fixed values, on this module\'s registered IDs only.')
     out.append('-- Needs: a worldserver restart; players relaunch through the Tofu launcher (clears Cache) after any change to names or texts.')
     out.append('-- Check: SELECT entry, name, subname, npcflag, faction, ScriptName FROM acore_world.creature_template WHERE entry = %d; -- expected %d, Gizzlo Coinwhistle, %s, 1, 35, npc_tofu_bond_broker' % (NPC_ENTRY, NPC_ENTRY, SUBNAME))
-    out.append('--        SELECT Quality, bonding, COUNT(*) FROM acore_world.item_template WHERE entry BETWEEN %d AND %d GROUP BY 1, 2; -- expected 0 1 15, 1 0 12, 2 1 4, 3 1 4, 4 1 4' % (UNMATURED_FIRST, ITEM_LAST))
-    out.append('--        SELECT COUNT(*) FROM acore_world.item_template WHERE entry BETWEEN %d AND %d AND duration > 0 AND flagsCustom = 1 AND ScriptName = \'item_tofu_exchange_bond\'; -- expected 12' % (UNMATURED_FIRST, ITEM_LAST))
+    out.append('--        SELECT Quality, bonding, COUNT(*) FROM acore_world.item_template WHERE entry BETWEEN %d AND %d GROUP BY 1, 2; -- expected 0 1 21, 1 0 18, 2 1 6, 3 1 6, 4 1 6' % (UNMATURED_FIRST, ITEM_LAST))
+    out.append('--        SELECT COUNT(*) FROM acore_world.item_template WHERE entry BETWEEN %d AND %d AND duration > 0 AND flagsCustom = 1 AND ScriptName = \'item_tofu_exchange_bond\'; -- expected 18' % (UNMATURED_FIRST, ITEM_LAST))
     out.append('-- Revert: sql-revert/db-world/revert_%s.sql (run by hand, after removing the module)' % MODULE_FILE)
     out.append('')
     out.append('DELETE FROM `creature_template` WHERE `entry` = %d;' % NPC_ENTRY)
@@ -169,7 +185,7 @@ def client_sql(name):
         '-- File:     %s.sql' % name,
         '-- Schema:   acore_world',
         '-- Theme:    items (claude/state/sql/items.md)',
-        '-- Changes:  Item.dbc records for the 39 bond items %d to %d of mod-tofu-exchange (wow-tofuworld-exchange, whose module SQL owns their item_template rows), on the server (item_dbc) and, through the client patch, in the client. Without a client Item.dbc row the 3.3.5a client shows these items with no tooltip and they cannot be right-clicked (so not sold to a vendor). Values match the module\'s item_template rows (class 15, subclass 0, sound -1, material -1, InventoryType 0, sheath 0, the displayid of each). Displays are stock icons: 1097 INV_Scroll_05, 7743 INV_Misc_Note_02, 811 INV_Scroll_03, 7629 INV_Misc_Note_06, 8628 INV_Misc_Note_04. No stock row is changed. Generated by wow-tofuworld-exchange tools/generate_bonds.py; do not edit by hand.' % (UNMATURED_FIRST, ITEM_LAST),
+        '-- Changes:  Item.dbc records for the 57 bond items %d to %d of mod-tofu-exchange (wow-tofuworld-exchange, whose module SQL owns their item_template rows), on the server (item_dbc) and, through the client patch, in the client. Without a client Item.dbc row the 3.3.5a client shows these items with no tooltip and they cannot be right-clicked (so not sold to a vendor). Values match the module\'s item_template rows (class 15, subclass 0, sound -1, material -1, InventoryType 0, sheath 0, the displayid of each). Displays are stock icons: 1097 INV_Scroll_05, 7743 INV_Misc_Note_02, 811 INV_Scroll_03, 7629 INV_Misc_Note_06, 8628 INV_Misc_Note_04. No stock row is changed. Generated by wow-tofuworld-exchange tools/generate_bonds.py; do not edit by hand.' % (UNMATURED_FIRST, ITEM_LAST),
         '-- Client:   needs the client patch built from this file (client-patches/build_patches.sh step 1e, tools/build_item_icons.py): new Item.dbc rows %d to %d in patch-z. Publish the patch before players use the bonds.' % (UNMATURED_FIRST, ITEM_LAST),
     ]
     for e, name_, disp, *_ in rows:
@@ -177,7 +193,7 @@ def client_sql(name):
     out += [
         '-- IDs:      item %d to %d, registered to tofu-exchange in registry/ids.tsv.' % (UNMATURED_FIRST, ITEM_LAST),
         '-- Reload:   worldserver restart (item_dbc loads at startup); players relaunch through the Tofu launcher (clears Cache)',
-        '-- Check:    SELECT COUNT(*), MIN(ID), MAX(ID) FROM acore_world.item_dbc WHERE ID BETWEEN %d AND %d AND ClassID = 15 AND SubclassID = 0; -- expected 39, %d, %d' % (UNMATURED_FIRST, ITEM_LAST, UNMATURED_FIRST, ITEM_LAST),
+        '-- Check:    SELECT COUNT(*), MIN(ID), MAX(ID) FROM acore_world.item_dbc WHERE ID BETWEEN %d AND %d AND ClassID = 15 AND SubclassID = 0; -- expected 57, %d, %d' % (UNMATURED_FIRST, ITEM_LAST, UNMATURED_FIRST, ITEM_LAST),
         '--           No "Item (Entry: 9000xx)" line in the worldserver startup log for these IDs; in game a bond shows its tooltip and sells to a vendor.',
         '-- Undo:     sql/revert/db_world/revert_%s.sql, then a patch release built without this file in step 1e' % name,
         '-- Re-runnable: yes (REPLACE INTO with fixed values)',
