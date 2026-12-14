@@ -91,9 +91,9 @@ GREETING = ("So you want to put your gold to work, $n. A bond is simple: you len
             "Need your gold back early? Any vendor will buy a bond for three quarters of what you paid. "
             "Hold it to maturity and collect, if the issuer pays.")
 TERM_TEXTS = [
-    "The Treasury of Dalaran. Thirty-one days, ten percent, and the safest paper in Northrend. Mostly.$B$BLow risk.",
-    "The Steamwheedle Cartel. Fifteen days, twenty-three percent. Their ships usually come in.$B$BMedium risk.",
-    "The Venture Company. Three days, and you could triple your gold. Or lose all of it. Don't ask what they do with the gold.$B$BHigh risk.",
+    "The Treasury of Dalaran. Thirty-one days, ten percent, and the safest paper in Northrend. Mostly.$B$BFor low risk, at what level of bond do you wish to buy?",
+    "The Steamwheedle Cartel. Fifteen days, twenty-three percent. Their ships usually come in.$B$BFor medium risk, at what level of bond do you wish to buy?",
+    "The Venture Company. Three days, and you could triple your gold. Or lose all of it. Don't ask what they do with the gold.$B$BFor high risk, at what level of bond do you wish to buy?",
 ]
 CLOSED = "The exchange is closed for an audit, $n. Come back later."
 

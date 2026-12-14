@@ -414,8 +414,8 @@ namespace TofuExchange
                 if (!unmatured || !matured || unmatured->BuyPrice <= 0)
                     continue;
                 uint32 face = uint32(unmatured->BuyPrice);
-                std::string label = "Buy a " + Gold(face) + " bond. Pays " + Gold(matured->SellPrice) + " at maturity.";
-                std::string popup = "Buy a " + Gold(face) + " " + info.issuer + "? It matures in " + std::to_string(info.days) + " days (" + info.risk + " risk).";
+                std::string label = "Buy " + Gold(face);
+                std::string popup = "Buy a " + Gold(face) + " " + info.issuer + "? It matures in " + std::to_string(info.days) + " days (" + info.risk + " risk) and pays " + Gold(matured->SellPrice) + ".";
                 AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, label, SENDER_BUY, term * AMOUNTS + amount, popup, face, false);
             }
         }
