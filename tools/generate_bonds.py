@@ -55,27 +55,29 @@ ITEM_CLASS = 15
 ITEM_SUBCLASS = 0
 ITEM_SOUND = -1
 ITEM_MATERIAL = -1
+# Unmatured and matured bonds show an icon by size (index = amount): 500 INV_Scroll_03, 1,000 and 5,000 INV_Scroll_06, 10,000 and 25,000 INV_Scroll_05, 50,000 INV_Scroll_04 (stock ItemDisplayInfo IDs)
+AMOUNT_DISPLAYS = [811, 15274, 15274, 1097, 1097, 634]
 DISPLAY_DEFAULTED = 7629  # INV_Misc_Note_06
 DISPLAY_WORTHLESS = 8628  # INV_Misc_Note_04
 
 TERMS = [
     {
-        'days': 31, 'issuer': 'Kirin Tor Treasury Note', 'multiplier': 1.10, 'matured_quality': 2, 'display': 1097,  # INV_Scroll_05
-        'unmatured': 'Issued by the Treasury of Dalaran. Face value {face} gold, maturing in 31 days. Any vendor will redeem it early for {early} gold.',
+        'days': 31, 'issuer': 'Kirin Tor Treasury Note', 'multiplier': 1.10, 'matured_quality': 2, 'chance': 'high',
+        'unmatured': 'Issued by the Treasury of Dalaran. Bought at {face} gold with a {chance} chance of maturing into {payout} gold after {days} days. Can be sold before then for a premature sellout.',
         'matured': 'Stamped PAID IN FULL by the Treasury of Dalaran. Any vendor will redeem it for {payout} gold.',
         'defaulted': 'Payments suspended pending an inquiry into the Nexus. Any vendor will pay {recovery} gold for what is left.',
         'worthless': 'The Treasury of Dalaran has no record of this note.',
     },
     {
-        'days': 15, 'issuer': 'Steamwheedle Cartel Bond', 'multiplier': 1.2315, 'matured_quality': 3, 'display': 7743,  # INV_Misc_Note_02
-        'unmatured': 'Backed by the trade fleet of the Steamwheedle Cartel. Face value {face} gold, maturing in 15 days. Any vendor will redeem it early for {early} gold.',
+        'days': 15, 'issuer': 'Steamwheedle Cartel Bond', 'multiplier': 1.2315, 'matured_quality': 3, 'chance': 'medium',
+        'unmatured': 'Backed by the trade fleet of the Steamwheedle Cartel. Bought at {face} gold with a {chance} chance of maturing into {payout} gold after {days} days. Can be sold before then for a premature sellout.',
         'matured': 'Countersigned by a cartel clerk in Booty Bay. Any vendor will redeem it for {payout} gold.',
         'defaulted': 'The Cartel cites unforeseen pirate activity. Any vendor will pay {recovery} gold for what is left.',
         'worthless': 'The accountants of Booty Bay laughed until they cried.',
     },
     {
-        'days': 3, 'issuer': 'Venture Co. Opportunity Bond', 'multiplier': 3.0186, 'matured_quality': 4, 'display': 811,  # INV_Scroll_03
-        'unmatured': 'A once-in-a-lifetime Venture Co. opportunity. Face value {face} gold, maturing in 3 days. Any vendor will redeem it early for {early} gold.',
+        'days': 3, 'issuer': 'Venture Co. Opportunity Bond', 'multiplier': 3.0186, 'matured_quality': 4, 'chance': 'low',
+        'unmatured': 'A once-in-a-lifetime Venture Co. opportunity. Bought at {face} gold with a {chance} chance of maturing into {payout} gold after {days} days. Can be sold before then for a premature sellout.',
         'matured': 'Against all odds, the Venture Co. paid. Any vendor will redeem it for {payout} gold.',
         'defaulted': 'Proceeds were reinvested in a lumber mill in Stonetalon, which burned down. Any vendor will pay {recovery} gold for what is left.',
         'worthless': 'The Venture Co. regrets nothing.',
@@ -116,10 +118,10 @@ def items():
     rows = []  # (entry, name, display, quality, buy, sell, bonding, duration, flagsCustom, script, description)
     for t, term in enumerate(TERMS):
         for a, face in enumerate(AMOUNTS):
-            fields = {'face': gold(face), 'early': gold(face * EARLY_CASHOUT), 'payout': gold(face * term['multiplier']), 'recovery': gold(face * DEFAULT_RECOVERY)}
-            label = '%s (%sg)' % (term['issuer'], gold(face))
-            rows.append((item_entry(UNMATURED_FIRST, EXTRA_UNMATURED_FIRST, t, a), label, term['display'], 1, face * 10000, int(round(face * EARLY_CASHOUT * 10000)), 1, term['days'] * 86400, 1, 'item_tofu_exchange_bond', term['unmatured'].format(**fields)))
-            rows.append((item_entry(MATURED_FIRST, EXTRA_MATURED_FIRST, t, a), 'Matured ' + label, term['display'], term['matured_quality'], 0, int(round(face * term['multiplier'] * 10000)), 1, 0, 0, '', term['matured'].format(**fields)))
+            fields = {'face': gold(face), 'early': gold(face * EARLY_CASHOUT), 'payout': gold(face * term['multiplier']), 'recovery': gold(face * DEFAULT_RECOVERY), 'chance': term['chance'], 'days': term['days']}
+            label = term['issuer']
+            rows.append((item_entry(UNMATURED_FIRST, EXTRA_UNMATURED_FIRST, t, a), label, AMOUNT_DISPLAYS[a], 1, face * 10000, int(round(face * EARLY_CASHOUT * 10000)), 1, term['days'] * 86400, 1, 'item_tofu_exchange_bond', term['unmatured'].format(**fields)))
+            rows.append((item_entry(MATURED_FIRST, EXTRA_MATURED_FIRST, t, a), 'Matured ' + label, AMOUNT_DISPLAYS[a], term['matured_quality'], 0, int(round(face * term['multiplier'] * 10000)), 1, 0, 0, '', term['matured'].format(**fields)))
             rows.append((item_entry(DEFAULTED_FIRST, EXTRA_DEFAULTED_FIRST, t, a), 'Defaulted ' + label, DISPLAY_DEFAULTED, 0, 0, int(round(face * DEFAULT_RECOVERY * 10000)), 1, 0, 0, '', term['defaulted'].format(**fields)))
         rows.append((WORTHLESS_FIRST + t, 'Worthless ' + term['issuer'], DISPLAY_WORTHLESS, 0, 0, WORTHLESS_SELL_COPPER, 1, 0, 0, '', term['worthless']))
     rows.sort()
@@ -185,7 +187,7 @@ def client_sql(name):
         '-- File:     %s.sql' % name,
         '-- Schema:   acore_world',
         '-- Theme:    items (claude/state/sql/items.md)',
-        '-- Changes:  Item.dbc records for the 57 bond items %d to %d of mod-tofu-exchange (wow-tofuworld-exchange, whose module SQL owns their item_template rows), on the server (item_dbc) and, through the client patch, in the client. Without a client Item.dbc row the 3.3.5a client shows these items with no tooltip and they cannot be right-clicked (so not sold to a vendor). Values match the module\'s item_template rows (class 15, subclass 0, sound -1, material -1, InventoryType 0, sheath 0, the displayid of each). Displays are stock icons: 1097 INV_Scroll_05, 7743 INV_Misc_Note_02, 811 INV_Scroll_03, 7629 INV_Misc_Note_06, 8628 INV_Misc_Note_04. No stock row is changed. Generated by wow-tofuworld-exchange tools/generate_bonds.py; do not edit by hand.' % (UNMATURED_FIRST, ITEM_LAST),
+        '-- Changes:  Item.dbc records for the 57 bond items %d to %d of mod-tofu-exchange (wow-tofuworld-exchange, whose module SQL owns their item_template rows), on the server (item_dbc) and, through the client patch, in the client. Without a client Item.dbc row the 3.3.5a client shows these items with no tooltip and they cannot be right-clicked (so not sold to a vendor). Values match the module\'s item_template rows (class 15, subclass 0, sound -1, material -1, InventoryType 0, sheath 0, the displayid of each). Displays are stock icons, by bond size for unmatured and matured items: 811 INV_Scroll_03 (500g), 15274 INV_Scroll_06 (1,000g and 5,000g), 1097 INV_Scroll_05 (10,000g and 25,000g), 634 INV_Scroll_04 (50,000g); then 7629 INV_Misc_Note_06, 8628 INV_Misc_Note_04. No stock row is changed. Generated by wow-tofuworld-exchange tools/generate_bonds.py; do not edit by hand.' % (UNMATURED_FIRST, ITEM_LAST),
         '-- Client:   needs the client patch built from this file (client-patches/build_patches.sh step 1e, tools/build_item_icons.py): new Item.dbc rows %d to %d in patch-z. Publish the patch before players use the bonds.' % (UNMATURED_FIRST, ITEM_LAST),
     ]
     for e, name_, disp, *_ in rows:
