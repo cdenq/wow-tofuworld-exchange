@@ -2,7 +2,7 @@
 
 Tofu Worldview module, deployed as `mod-tofu-exchange` (loader `Addmod_tofu_exchangeScripts`). Built for the mod-playerbots fork of AzerothCore (branch Playerbot); it has no mod-playerbots dependency.
 
-Gizzlo Coinwhistle <Financial Services> (creature 900080, model of Viznik Goldgrubber) sells bonds (the Azeroth Bond Exchange), the Repair Rebate Club, Coinwhistle Spirit Express, Blackwater Lending, and the Everlook Trade Academy (profession tomes) from his first page, the Financial Services hub. A bond is an item with a real-time timer; when the timer ends it turns into a matured, defaulted, or worthless certificate, which any vendor buys.
+Gizzlo Coinwhistle <Financial Services> (creature 900080, model of Viznik Goldgrubber) sells bonds (the Azeroth Bond Exchange), the Repair Rebate Club, Coinwhistle Spirit Express, Blackwater Lending, the Everlook Trade Academy (profession tomes), and Everlook Trade Specializations (specialization tomes) from his first page, the Financial Services hub. A bond is an item with a real-time timer; when the timer ends it turns into a matured, defaulted, or worthless certificate, which any vendor buys.
 
 ## How it works
 
@@ -37,6 +37,8 @@ A per-character loan sold by Gizzlo on behalf of the Blackwater Raiders (named S
 ## Education
 
 The hub option `Everlook Trade Academy` (off unless `TofuExchange.Education.Enable = 1`) that opens Gizzlo's vendor window: the 14 Tome of the Grand Master items (900068 to 900081) of mod-tofu-profession-tomes, each at its item BuyPrice, no stock limit. The list is `npc_vendor` of creature 900080; Gizzlo has npcflag 129 (gossip + vendor) because the core sells only from a creature with the vendor flag.
+
+The hub option `Everlook Trade Specializations` (same switch) opens a second vendor window: the 16 Tome of Specialization items (900092 to 900107) of mod-tofu-profession-tomes, each at its item BuyPrice, no stock limit. The list is `npc_vendor` entry 900086, a list-only entry with no creature_template row, opened with `SendListInventory(guid, 900086)`; module SQL `tofu_exchange_2026_12_16_00_specialization_vendor.sql`.
 
 ## Files
 
