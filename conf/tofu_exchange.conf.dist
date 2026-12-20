@@ -137,3 +137,16 @@ TofuExchange.Loan.Enable = 0
 #        Default:     20
 
 TofuExchange.Loan.FeePercent = 20
+
+###################################################################################################
+# Coinwhistle Note Exchange, called Notes in keys and code (Steamwheedle Bearer Notes; src/tofu_exchange_notes.cpp)
+#
+# Items 900149 to 900153 (module SQL tofu_exchange_2026_12_20_00_bearer_notes): one name, worth 1,000 to 100,000 gold, stack 200, not bound. Any vendor buys them back at face value, so gold past the core's gold cap can be carried as notes.
+# Gizzlo's page sells them (npc_vendor list 900087), breaks every note in the bags down one size, and changes them all up into the fewest notes.
+###################################################################################################
+
+#    TofuExchange.Notes.Enable
+#        Description: Gizzlo offers the Coinwhistle Note Exchange (also needs TofuExchange.Enable = 1). Notes already in the world sell to any vendor either way.
+#        Default:     0
+
+TofuExchange.Notes.Enable = 0
