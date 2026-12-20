@@ -1,0 +1,5 @@
+## Interface: 30300
+## Title: Tofu Wealth
+## Notes: Guild Wealth Info: a button on the guild bank frame that shows the wealth of every guild member (Tofu Worldview, mod-tofu-exchange).
+## Author: Tofu Worldview
+TofuWealth.lua
