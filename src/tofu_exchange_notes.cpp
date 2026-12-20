@@ -72,6 +72,11 @@ namespace TofuExchange::Notes
         return -1;
     }
 
+    bool IsNote(uint32 entry)
+    {
+        return IndexOf(entry) >= 0;
+    }
+
     uint64 TotalGold(Counts const& counts)
     {
         uint64 total = 0;

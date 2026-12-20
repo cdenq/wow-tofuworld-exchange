@@ -22,6 +22,9 @@ namespace TofuExchange::Notes
 
     // Handles a note exchange select. Returns false when the caller should show its own first page (the page's Back option, the service being off, or a sender outside the range).
     bool OnSelect(Player* player, Creature* creature, uint32 sender, uint32 action);
+
+    // True for a Steamwheedle Bearer Note (items 900149 to 900153).
+    bool IsNote(uint32 entry);
 }
 
 void AddSC_tofu_exchange_notes();

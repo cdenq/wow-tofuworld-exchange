@@ -48,9 +48,16 @@ The hub option `Everlook Trade Academy` (off unless `TofuExchange.Education.Enab
 
 The hub option `Everlook Trade Specializations` (same switch) opens a second vendor window: the 16 Tome of Specialization items (900092 to 900107) of mod-tofu-profession-tomes, each at its item BuyPrice, no stock limit. The list is `npc_vendor` entry 900086, a list-only entry with no creature_template row, opened with `SendListInventory(guid, 900086)`; module SQL `tofu_exchange_2026_12_16_00_specialization_vendor.sql`.
 
+## Guild Wealth Info
+
+A `Guild Wealth` button on the guild bank frame (client addon `addon/TofuWealth`, shipped in the Tofu addon pack) opens a window with the wealth of every member of the player's guild, online or offline: financial assets (bonds at face or expected value, bond certificates, bearer notes), auction postings after the auction house cut, gray items at vendor price, gold on characters and in the guild bank, and gold in mail, with lists by character. Characters on accounts with GM access are not counted, and account names containing "denq" are shown as their first letter and trailing digits. Off unless `TofuExchange.WealthInfo.Enable = 1`; while off the server does not answer and the addon hides its button.
+
+The addon asks with `.tofuwealth hello` and `.tofuwealth get` on the core's addon command channel; the server answers with hidden addon whispers (prefix `TofuWealth`, the row format is in `src/tofu_exchange_wealth.cpp`). Offline members, the guild bank's items, account names, GM levels, and Jamba keep amounts (`tofu_autoalt_gold_keep` of mod-autonomous-altbots, when it exists) come from async database queries; online members, auctions, and the guild bank's gold from memory on the world thread after the map threads. A guild's snapshot is reused for 10 seconds, and a player may ask once every 5 seconds.
+
 ## Files
 
-- `src/tofu_exchange.cpp`, `src/tofu_exchange_membership.cpp` and `.h` (Repair Rebate Club and Coinwhistle Spirit Express), `src/tofu_exchange_assurance.cpp` (Spirit Express at spirit healers), `src/tofu_exchange_loan.cpp` and `.h` (Blackwater Lending), `src/tofu_exchange_notes.cpp` and `.h` (Coinwhistle Note Exchange), `src/tofu_exchange_loader.cpp`
+- `src/tofu_exchange.cpp`, `src/tofu_exchange_membership.cpp` and `.h` (Repair Rebate Club and Coinwhistle Spirit Express), `src/tofu_exchange_assurance.cpp` (Spirit Express at spirit healers), `src/tofu_exchange_loan.cpp` and `.h` (Blackwater Lending), `src/tofu_exchange_notes.cpp` and `.h` (Coinwhistle Note Exchange), `src/tofu_exchange_wealth.cpp` (Guild Wealth Info), `src/tofu_exchange.h` (bond item IDs and odds shared by the files), `src/tofu_exchange_loader.cpp`
+- `addon/TofuWealth`: the Guild Wealth Info client addon
 - `conf/tofu_exchange.conf.dist`
 - `tools/generate_bonds.py`: the one source of the bond items, texts, and prices. It writes the module SQL below and the client item file of wow-tofuworld-internal (`sql/db_world/tofu_2026_12_08_02_bond_client_items.sql` and its revert). Never edit the generated files.
 - `data/sql/db-world/updates/tofu_exchange_2026_12_08_00_bond_broker.sql`: creature_template and creature_template_model 900080, npc_text 900071 to 900076, item_template 900011 to 900067. Re-runnable. No spawn: place with `.npc add 900080`.
@@ -69,4 +76,4 @@ Item IDs (term 0, 1, 2 = Kirin Tor, Steamwheedle, Venture Co.; amount 0 to 5 = 5
 2. Copy `tofu_exchange.conf.dist` to `configs\modules\tofu_exchange.conf` and set `TofuExchange.Enable = 1`.
 3. Publish the client patch with the bond item records, start the worldserver (the updater applies the module SQL), then `.npc add 900080`.
 
-Startup log lines: `mod-tofu-exchange: bond broker enabled (max 3 per term; full/default/worthless Kirin Tor 93/5/2, Steamwheedle 77/15/8, Venture Co. 25/50/25).` `mod-tofu-exchange: education vendor enabled.`, and `mod-tofu-exchange: coinwhistle note exchange enabled.` (with `MaxPerTerm = 0` the first reads `bond broker enabled (no limit; ...)`)
+Startup log lines: `mod-tofu-exchange: bond broker enabled (max 3 per term; full/default/worthless Kirin Tor 93/5/2, Steamwheedle 77/15/8, Venture Co. 25/50/25).` `mod-tofu-exchange: education vendor enabled.`, `mod-tofu-exchange: coinwhistle note exchange enabled.`, `mod-tofu-exchange: guild wealth info enabled.`, and `mod-tofu-exchange: guild wealth info reads Jamba keep amounts: yes (tofu_autoalt_gold_keep).` (with `MaxPerTerm = 0` the first reads `bond broker enabled (no limit; ...)`)
