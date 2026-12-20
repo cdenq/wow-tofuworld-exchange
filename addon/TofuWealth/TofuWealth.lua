@@ -68,7 +68,7 @@ end
 
 -- Totals of a complete snapshot in the current mode.
 local function Totals(d)
-  local t = { gold = d.bank.gold, goods = d.bank.goods, notes = d.bank.notes, certs = d.bank.certs, auctions = 0, mail = 0, bondFace = 0, bondEV = 0 }
+  local t = { gold = d.bank.gold, goods = d.bank.goods, notes = d.bank.notes, certs = d.bank.certs, auctions = 0, mail = 0, debt = 0, bondFace = 0, bondEV = 0 }
   for _, c in ipairs(d.chars) do
     t.gold = t.gold + c.gold
     t.goods = t.goods + c.goods
@@ -76,13 +76,15 @@ local function Totals(d)
     t.certs = t.certs + c.certs
     t.auctions = t.auctions + (projected and c.aucProjected or c.aucStored)
     t.mail = t.mail + c.mailGold
+    t.debt = t.debt + c.debt
   end
   for _, b in ipairs(d.bonds) do
     t.bondFace = t.bondFace + b.face
     t.bondEV = t.bondEV + b.ev
   end
   t.financial = (projected and t.bondEV or t.bondFace) + t.certs + t.notes
-  t.total = t.financial + t.auctions + t.goods + t.gold + t.mail
+  t.assets = t.gold + t.financial + t.goods + t.auctions + t.mail
+  t.netWorth = t.assets - t.debt
   return t
 end
 
@@ -90,7 +92,7 @@ end
 -- Window
 ---------------------------------------------------------------------------------------------------
 
-local WIDTH, HEIGHT = 760, 560
+local WIDTH, HEIGHT = 760, 576
 local BOX_W = 140
 
 local fontPool, fontUsed = {}, 0
@@ -229,7 +231,7 @@ Render = function()
 
   window.modeButton:SetText(projected and "Mode: Projected" or "Mode: Stored")
   local guildName = GetGuildInfo("player") or "?"
-  window.title:SetText("Guild wealth info: " .. guildName)
+  window.title:SetText("Guild Wealth of " .. guildName)
 
   local d = data
   if not d then
@@ -243,11 +245,12 @@ Render = function()
   window.subtitle:SetText("as of " .. stamp .. " \194\183 " .. d.members .. " members" .. (status ~= "" and ("   " .. status) or ""))
 
   local t = Totals(d)
-  window.total:SetText(Money(t.total))
-  window.boxes[1].value:SetText(Money(t.financial))
-  window.boxes[2].value:SetText(Money(t.auctions))
+  window.total:SetText((t.netWorth < 0 and "-" or "") .. Money(math.abs(t.netWorth)))
+  window.breakdown:SetText("Total Assets " .. Money(t.assets) .. "   -   Liabilities " .. Money(t.debt))
+  window.boxes[1].value:SetText(Money(t.gold))
+  window.boxes[2].value:SetText(Money(t.financial))
   window.boxes[3].value:SetText(Money(t.goods))
-  window.boxes[4].value:SetText(Money(t.gold))
+  window.boxes[4].value:SetText(Money(t.auctions))
   window.boxes[5].value:SetText(Money(t.mail))
 
   local y = -4
@@ -255,16 +258,15 @@ Render = function()
   -- 1. Gold held by characters
   y = Section(y, "Gold held by characters")
   BodyButton("goldAll", 540, y + 20, 90, showAll.gold and "Top only" or "Show all", function() showAll.gold = not showAll.gold; Render() end)
-  if showAll.gold then
-    BodyCheck("keepCheck", 240, y + 22, "Hide characters sitting exactly at their Jamba kept amount", hideAtKeep, function(self) hideAtKeep = self:GetChecked() and true or false; Render() end)
-  end
+  BodyCheck("keepCheck", 8, y + 2, "Hide characters sitting exactly at their Jamba kept amount", hideAtKeep, function(self) hideAtKeep = self:GetChecked() and true or false; Render() end)
+  y = y - 22
   local goldRows = {}
   for _, c in ipairs(SortedBy(d.chars, function(c) return c.gold end)) do
-    local include
+    local include = not (hideAtKeep and c.keep >= 0 and c.gold == c.keep)
     if showAll.gold then
-      include = c.gold > 0 and not (hideAtKeep and c.keep >= 0 and c.gold == c.keep)
+      include = include and c.gold > 0
     else
-      include = #goldRows < 5
+      include = include and #goldRows < 5
     end
     if include then
       goldRows[#goldRows + 1] = { tostring(#goldRows + 1), c.name, c.account, c.keep >= 0 and Money(c.keep) or "off", Money(c.gold) }
@@ -323,6 +325,16 @@ Render = function()
   end
   y = Table(y, { { "#", 12, 24, "LEFT" }, { "Character", 40, 120, "LEFT" }, { "Account", 165, 120, "LEFT" }, { "Letters", 290, 70, "RIGHT" }, { "Gold in mail", 370, 200, "RIGHT" } }, mailRows)
 
+  -- 5. Liabilities: Blackwater Lending loans still owed, every character with one.
+  y = Section(y - 6, "Liabilities (Blackwater loans)")
+  local debtRows = {}
+  for _, c in ipairs(SortedBy(d.chars, function(c) return c.debt end)) do
+    if c.debt > 0 then
+      debtRows[#debtRows + 1] = { tostring(#debtRows + 1), c.name, c.account, Money(c.debt) }
+    end
+  end
+  y = Table(y, { { "#", 12, 24, "LEFT" }, { "Character", 40, 120, "LEFT" }, { "Account", 165, 120, "LEFT" }, { "Owed", 370, 200, "RIGHT" } }, debtRows)
+
   content:SetHeight(-y + 10)
 end
 
@@ -337,7 +349,8 @@ local function CreateWindow()
   window:SetWidth(WIDTH); window:SetHeight(HEIGHT)
   window:SetPoint("CENTER")
   window:SetFrameStrata("DIALOG")
-  window:SetBackdrop({ bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background", edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border", tile = true, tileSize = 32, edgeSize = 32, insets = { left = 11, right = 12, top = 12, bottom = 11 } })
+  window:SetBackdrop({ bgFile = "Interface\\ChatFrame\\ChatFrameBackground", edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border", tile = true, tileSize = 32, edgeSize = 32, insets = { left = 11, right = 12, top = 12, bottom = 11 } })
+  window:SetBackdropColor(0.06, 0.06, 0.07, 1)   -- solid: nothing behind shows through
   window:EnableMouse(true)
   window:SetMovable(true)
   window:RegisterForDrag("LeftButton")
@@ -367,7 +380,7 @@ local function CreateWindow()
   window.subtitle = window:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   window.subtitle:SetPoint("TOPLEFT", 20, -40)
 
-  -- Total bar: value centered, "Total" right-aligned.
+  -- Net worth bar: value centered, "Net Worth" right-aligned; Total Assets and Liabilities on the line under it.
   local bar = CreateFrame("Frame", nil, window)
   bar:SetPoint("TOPLEFT", 16, -58)
   bar:SetPoint("TOPRIGHT", -16, -58)
@@ -378,16 +391,18 @@ local function CreateWindow()
   window.total:SetPoint("CENTER")
   local totalLabel = bar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   totalLabel:SetPoint("RIGHT", -10, 0)
-  totalLabel:SetText("Total")
+  totalLabel:SetText("Net Worth")
+  window.breakdown = window:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  window.breakdown:SetPoint("TOP", bar, "BOTTOM", 0, -3)
 
   -- Five boxes in one row.
   window.boxes = {}
-  local titles = { "Financial assets", "Auction house", "Goods", "Liquidity", "Mailbox" }
+  local titles = { "Cash", "Investments", "Inventory", "Listed Inventory", "Receivables" }
   local gap = (WIDTH - 32 - 5 * BOX_W) / 4
   for i, title in ipairs(titles) do
     local box = CreateFrame("Frame", nil, window)
     box:SetWidth(BOX_W); box:SetHeight(44)
-    box:SetPoint("TOPLEFT", 16 + (i - 1) * (BOX_W + gap), -94)
+    box:SetPoint("TOPLEFT", 16 + (i - 1) * (BOX_W + gap), -110)
     box:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", tile = true, tileSize = 16, edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
     box:SetBackdropColor(0, 0, 0, 0.4)
     box.label = box:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -395,7 +410,7 @@ local function CreateWindow()
     box.label:SetText(title)
     box.value = box:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     box.value:SetPoint("BOTTOM", 0, 8)
-    if title == "Goods" then
+    if title == "Inventory" then
       local mark = CreateFrame("Frame", nil, box)
       mark:SetWidth(18); mark:SetHeight(12)
       mark:SetPoint("LEFT", box.label, "RIGHT", 2, 0)
@@ -409,7 +424,7 @@ local function CreateWindow()
   end
 
   scroll = CreateFrame("ScrollFrame", "TofuWealthScroll", window, "UIPanelScrollFrameTemplate")
-  scroll:SetPoint("TOPLEFT", 16, -146)
+  scroll:SetPoint("TOPLEFT", 16, -162)
   scroll:SetPoint("BOTTOMRIGHT", -36, 16)
   content = CreateFrame("Frame", nil, scroll)
   content:SetWidth(WIDTH - 60); content:SetHeight(20)
@@ -430,7 +445,7 @@ local function CreateButton()
   button:SetPoint("BOTTOMLEFT", GuildBankFrame, "BOTTOMLEFT", BUTTON_POS[1], BUTTON_POS[2])
   button:SetText("Guild Wealth")
   button:SetScript("OnClick", ToggleWindow)
-  Tip(button, "Guild wealth info: the wealth of every member of the guild.")
+  Tip(button, "Guild Wealth: the net worth of every member of the guild.")
   if enabled then button:Show() else button:Hide() end
 end
 
@@ -458,7 +473,7 @@ local function OnMessage(text)
       chars = {}, bonds = {} }
   elseif kind == "C" and building and f[2] == building.id then
     building.chars[#building.chars + 1] = { name = f[3], account = f[4], gold = tonumber(f[5]) or 0, keep = tonumber(f[6]) or -1, goods = tonumber(f[7]) or 0, notes = tonumber(f[8]) or 0, certs = tonumber(f[9]) or 0,
-      auctions = tonumber(f[10]) or 0, aucStored = tonumber(f[11]) or 0, aucProjected = tonumber(f[12]) or 0, letters = tonumber(f[13]) or 0, mailGold = tonumber(f[14]) or 0 }
+      auctions = tonumber(f[10]) or 0, aucStored = tonumber(f[11]) or 0, aucProjected = tonumber(f[12]) or 0, letters = tonumber(f[13]) or 0, mailGold = tonumber(f[14]) or 0, debt = tonumber(f[15]) or 0 }
   elseif kind == "B" and building and f[2] == building.id then
     building.bonds[#building.bonds + 1] = { name = f[3], term = tonumber(f[4]) or 0, face = tonumber(f[5]) or 0, ev = tonumber(f[6]) or 0, secondsLeft = tonumber(f[7]) or 0 }
   elseif kind == "E" and building and f[2] == building.id then
