@@ -22,6 +22,9 @@ namespace TofuExchange::Loan
 
     // Handles a loan select. Returns false when the caller should show its own first page (the loan page's Back option, or a sender outside the loan range).
     bool OnSelect(Player* player, Creature* creature, uint32 sender, uint32 action);
+
+    // Copper the character still owes on an open loan, 0 when none; counts loans frozen while TofuExchange.Loan.Enable is off.
+    uint32 Outstanding(uint32 guid);
 }
 
 void AddSC_tofu_exchange_loan();

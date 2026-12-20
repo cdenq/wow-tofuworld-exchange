@@ -8,7 +8,7 @@
  *
  * Rows (fields separated by single spaces; names never hold spaces):
  *   S <id> <asOf> <members> <bankGold> <bankGoods> <bankNotes> <bankCerts>   start of a snapshot
- *   C <id> <name> <account> <gold> <keep> <goods> <notes> <certs> <auctions> <aucStored> <aucProjected> <letters> <mailGold>   one per counted character; keep is -1 when the character has no enabled Jamba keep
+ *   C <id> <name> <account> <gold> <keep> <goods> <notes> <certs> <auctions> <aucStored> <aucProjected> <letters> <mailGold> <debt>   one per counted character; keep is -1 when the character has no enabled Jamba keep; debt is the Blackwater loan still owed
  *   B <id> <name> <term> <face> <ev> <secondsLeft>   one per unmatured bond (name "-" for the guild bank)
  *   E <id> <rows>   end; rows counts the C and B rows
  *   WAIT <seconds>, NOGUILD   refusals
@@ -16,6 +16,7 @@
  */
 
 #include "tofu_exchange.h"
+#include "tofu_exchange_loan.h"
 #include "tofu_exchange_notes.h"
 
 #include "AuctionHouseMgr.h"
@@ -77,6 +78,7 @@ namespace TofuExchange::Wealth
         uint64 aucProjected = 0;
         uint32 letters = 0;
         uint64 mailGold = 0;
+        uint64 debt = 0;                               // Blackwater loan still owed
     };
 
     struct BondRow
@@ -307,6 +309,7 @@ namespace TofuExchange::Wealth
             counted.insert(member.guid);
             nameOf[member.guid] = member.name;
             CharTotals& t = totals[member.guid];
+            t.debt = Loan::Outstanding(member.guid);
             if (player)
             {
                 online.insert(member.guid);
@@ -383,7 +386,7 @@ namespace TofuExchange::Wealth
                 accountName = "?";
             auto keep = job->keep.find(member.guid);
             std::string keepText = keep != job->keep.end() ? std::to_string(keep->second) : "-1";
-            rows.push_back("C " + sid + " " + member.name + " " + accountName + " " + std::to_string(t.gold) + " " + keepText + " " + std::to_string(t.goods) + " " + std::to_string(t.notes) + " " + std::to_string(t.certs) + " " + std::to_string(t.auctions) + " " + std::to_string(t.aucStored) + " " + std::to_string(t.aucProjected) + " " + std::to_string(t.letters) + " " + std::to_string(t.mailGold));
+            rows.push_back("C " + sid + " " + member.name + " " + accountName + " " + std::to_string(t.gold) + " " + keepText + " " + std::to_string(t.goods) + " " + std::to_string(t.notes) + " " + std::to_string(t.certs) + " " + std::to_string(t.auctions) + " " + std::to_string(t.aucStored) + " " + std::to_string(t.aucProjected) + " " + std::to_string(t.letters) + " " + std::to_string(t.mailGold) + " " + std::to_string(t.debt));
             ++count;
         }
         for (BondRow const& bond : bonds)

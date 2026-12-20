@@ -120,6 +120,15 @@ namespace TofuExchange::Loan
         return it == sDebts.end() ? 0 : it->second.left;
     }
 
+    uint32 Outstanding(uint32 guid)
+    {
+        if (!sRows.load())
+            return 0;
+        std::lock_guard<std::mutex> guard(sLock);
+        auto it = sDebts.find(guid);
+        return it == sDebts.end() ? 0 : it->second.left;
+    }
+
     bool GetDebt(uint32 guid, Debt& out)
     {
         std::lock_guard<std::mutex> guard(sLock);
