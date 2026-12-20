@@ -14,6 +14,7 @@
  * Everlook Trade Specializations: a second Education hub option (same switch) that opens npc_vendor list 900086, a list-only entry with no creature_template row (the 16 Tome of Specialization items of mod-tofu-profession-tomes, module SQL tofu_exchange_2026_12_16_00_specialization_vendor). SendListInventory(guid, 900086) stores the list as the session's current vendor, and the core's buy handler sells from it.
  */
 
+#include "tofu_exchange.h"
 #include "tofu_exchange_loan.h"
 #include "tofu_exchange_membership.h"
 #include "tofu_exchange_notes.h"
@@ -56,13 +57,10 @@ namespace TofuExchange
     constexpr uint32 TEXT_CLOSED = 900075;
     constexpr uint32 TEXT_HUB = 900076;                // Financial Services hub greeting
 
-    constexpr uint32 TERMS = 3;
-    constexpr uint32 AMOUNTS = 6;                      // 500, 1,000, 5,000, 10,000, 25,000, 50,000 gold
     // Amounts 1 to 4 (1,000 to 25,000 gold) keep the first block, so bonds issued before the six sizes stay valid: first + term * 4 + (amount - 1).
     constexpr uint32 UNMATURED_FIRST = 900011;         // 900011 to 900022
     constexpr uint32 MATURED_FIRST = 900023;           // 900023 to 900034
     constexpr uint32 DEFAULTED_FIRST = 900035;         // 900035 to 900046
-    constexpr uint32 WORTHLESS_FIRST = 900047;         // + term, 900047 to 900049
     // Amounts 0 (500 gold) and 5 (50,000 gold) use the second block: first + term * 2 + (0 for 500, 1 for 50,000).
     constexpr uint32 EXTRA_UNMATURED_FIRST = 900050;   // 900050 to 900055
     constexpr uint32 EXTRA_MATURED_FIRST = 900056;     // 900056 to 900061
@@ -153,6 +151,13 @@ namespace TofuExchange
             return true;
         }
         return false;
+    }
+
+    void BondOdds(uint32 term, uint32& fullChance, uint32& defaultChance)
+    {
+        std::lock_guard<std::mutex> guard(sLock);
+        fullChance = term < TERMS ? sConf.fullChance[term] : 0;
+        defaultChance = term < TERMS ? sConf.defaultChance[term] : 0;
     }
 
     std::string Gold(uint64 copper)
