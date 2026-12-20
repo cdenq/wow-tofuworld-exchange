@@ -8,6 +8,9 @@
  *   Change up my notes: the face value of every note in the bags, paid back in the fewest notes (largest first).
  * Both swaps run at once (no confirm box; Chris, 2026-12-20), only on the bags (backpack and ordinary bags; the bank is left alone), and only when the result fits in the slots the old notes free plus the empty ones; otherwise nothing changes and Gizzlo says how many more slots are needed. No gold moves, so the gold cap and Blackwater Lending play no part.
  * Off unless TofuExchange.Enable and TofuExchange.Notes.Enable are 1. Bots never talk to Gizzlo.
+ * Guards that run whatever the switches say:
+ *   Selling: the core's WorldSession::HandleSellItemOpcode computes SellPrice x count in 32 bits and checks the gold cap with MAX_MONEY_AMOUNT - that, so a stack worth more than the cap (2,147,483,646 copper, about 214,748 gold; for example three 100,000 gold notes) wraps and the seller loses the notes for a wrong amount. PlayerScript::OnPlayerCanSellItem refuses a note stack whose value does not fit in the seller's purse, with a message to split the stack.
+ *   Buying: Gizzlo's prices never get a reputation discount (OnPlayerGetReputationPriceDiscount sets 1 for creature 900080), so a note can never be bought below the face value any vendor pays for it.
  */
 
 #include "tofu_exchange_notes.h"
@@ -23,6 +26,7 @@
 #include "Mail.h"
 #include "ObjectMgr.h"
 #include "Player.h"
+#include "PlayerScript.h"
 #include "ScriptMgr.h"
 #include "ScriptedGossip.h"
 #include "WorldScript.h"
@@ -337,6 +341,34 @@ namespace TofuExchange::Notes
     }
 }
 
+class TofuExchangeNotesPlayer : public PlayerScript
+{
+public:
+    TofuExchangeNotesPlayer() : PlayerScript("TofuExchangeNotesPlayer", { PLAYERHOOK_CAN_SELL_ITEM, PLAYERHOOK_ON_GET_REPUTATION_PRICE_DISCOUNT }) { }
+
+    using PlayerScript::OnPlayerGetReputationPriceDiscount;
+
+    bool OnPlayerCanSellItem(Player* player, Item* item, Creature* /*creature*/) override
+    {
+        using namespace TofuExchange::Notes;
+        if (!player || !item || IndexOf(item->GetEntry()) < 0)
+            return true;
+        uint64 value = uint64(item->GetTemplate()->SellPrice) * item->GetCount();
+        uint64 money = player->GetMoney();
+        uint64 room = money < MAX_MONEY_AMOUNT ? uint64(MAX_MONEY_AMOUNT) - money : 0;
+        if (value < room)
+            return true;
+        ChatHandler(player->GetSession()).SendSysMessage("That stack of bearer notes is worth " + Commas(value / 10000) + "g, but your purse can only hold " + Commas(room / 10000) + "g more. Split the stack and sell fewer notes at a time, or spend some gold first.");
+        return false;
+    }
+
+    void OnPlayerGetReputationPriceDiscount(Player const* /*player*/, Creature const* creature, float& discount) override
+    {
+        if (creature && creature->GetEntry() == TofuExchange::Notes::NPC_ENTRY)
+            discount = 1.0f;
+    }
+};
+
 class TofuExchangeNotesWorld : public WorldScript
 {
 public:
@@ -350,5 +382,6 @@ public:
 
 void AddSC_tofu_exchange_notes()
 {
+    new TofuExchangeNotesPlayer();
     new TofuExchangeNotesWorld();
 }
