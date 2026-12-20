@@ -5,6 +5,7 @@
  * Member Exclusive (each product counts its own weeks): on each payment, with N = weeks paid before it, N% chance of Landro's Pet Box (50301) and N/2% chance of Landro's Gift Box (54218), rolled independently, mailed separately.
  * Rebate: PlayerScript::OnPlayerBeforeDurabilityRepair fires before the core repairs (one item or Repair All) with the final discount and the guild-bank flag, but no cost and no after-repair hook exists. So the module computes each damaged item's cost with the core's own formula (Player::DurabilityRepair) and, on the player's next update, rebates the items now at full durability: the core restores an item only when its charge (own gold or guild bank) succeeded. The rebate is mailed at once, limited by the period's cap; a cap of 0 means no cap.
  * State: acore_characters.tofu_exchange_membership (key guid and product), loaded once at startup into memory and written on every change. Bots never talk to Gizzlo, so they never have a row; their repairs leave after one map lookup.
+ * Character GUIDs are reused: at startup the core hands out MAX(characters.guid) + 1, so deleting the newest character and restarting gives its GUID to the next new one. A character's rows are deleted with it (OnPlayerDeleteFromDB, inside the core's delete transaction), and rows of characters that no longer exist (deleted with plain SQL) are purged at startup, before anyone can log in.
  */
 
 #include "tofu_exchange_membership.h"
@@ -567,8 +568,36 @@ namespace TofuExchange::Club
         LOG_INFO("module", "mod-tofu-exchange: spirit express {} (premium gold {}, {}, {}, {}, {}).", conf.exchangeEnable && assurance.enable ? "enabled" : "disabled", assurance.premiumGold[0], assurance.premiumGold[1], assurance.premiumGold[2], assurance.premiumGold[3], assurance.premiumGold[4]);
     }
 
+    // A deleted character's rows, both products: in the core's delete transaction, and from memory (pending repairs included).
+    void Forget(CharacterDatabaseTransaction trans, uint32 guid)
+    {
+        trans->Append("DELETE FROM `tofu_exchange_membership` WHERE `guid` = {}", guid);
+        bool had = false;
+        {
+            std::lock_guard<std::mutex> guard(sLock);
+            for (auto& members : sMembers)
+                had = members.erase(guid) > 0 || had;
+            CountRows();
+        }
+        if (had)
+            LOG_INFO("module", "mod-tofu-exchange: deleted membership row(s) of character {}.", guid);
+    }
+
+    // Rows whose character no longer exists (deleted while this module was not loaded, or with plain SQL). Runs at startup, before LoadMembers and before any login.
+    void PurgeOrphans()
+    {
+        uint64 orphans = 0;
+        if (QueryResult result = CharacterDatabase.Query("SELECT COUNT(*) FROM `tofu_exchange_membership` m LEFT JOIN `characters` c ON c.`guid` = m.`guid` WHERE c.`guid` IS NULL"))
+            orphans = result->Fetch()[0].Get<uint64>();
+        if (!orphans)
+            return;
+        CharacterDatabase.DirectExecute("DELETE m FROM `tofu_exchange_membership` m LEFT JOIN `characters` c ON c.`guid` = m.`guid` WHERE c.`guid` IS NULL");
+        LOG_INFO("module", "mod-tofu-exchange: removed {} membership row(s) of deleted characters.", orphans);
+    }
+
     void LoadMembers()
     {
+        PurgeOrphans();
         std::array<std::unordered_map<uint32, Member>, PRODUCTS> loaded;
         if (QueryResult result = CharacterDatabase.Query("SELECT `guid`, `product`, `autorenew`, `period_end`, `weeks_paid`, `premium_copper`, `cap_copper`, `rebated_copper` FROM `tofu_exchange_membership` WHERE `product` BETWEEN 1 AND {}", PRODUCTS))
         {
@@ -641,7 +670,12 @@ using namespace TofuExchange::Club;
 class TofuExchangeMembershipPlayer : public PlayerScript
 {
 public:
-    TofuExchangeMembershipPlayer() : PlayerScript("TofuExchangeMembershipPlayer", { PLAYERHOOK_ON_LOGIN, PLAYERHOOK_ON_LOGOUT, PLAYERHOOK_ON_UPDATE, PLAYERHOOK_ON_BEFORE_DURABILITY_REPAIR }) { }
+    TofuExchangeMembershipPlayer() : PlayerScript("TofuExchangeMembershipPlayer", { PLAYERHOOK_ON_LOGIN, PLAYERHOOK_ON_LOGOUT, PLAYERHOOK_ON_UPDATE, PLAYERHOOK_ON_BEFORE_DURABILITY_REPAIR, PLAYERHOOK_ON_DELETE_FROM_DB }) { }
+
+    void OnPlayerDeleteFromDB(CharacterDatabaseTransaction trans, uint32 guid) override
+    {
+        Forget(trans, guid);
+    }
 
     void OnPlayerLogin(Player* player) override
     {
