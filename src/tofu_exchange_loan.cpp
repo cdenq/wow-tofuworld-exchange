@@ -53,7 +53,7 @@ namespace TofuExchange::Loan
     {
         bool exchangeEnable = false;
         bool enable = false;
-        uint32 feePercent = 25;
+        uint32 feePercent = 20;
     };
 
     struct Debt
@@ -345,11 +345,11 @@ namespace TofuExchange::Loan
         Conf conf;
         conf.exchangeEnable = sConfigMgr->GetOption<bool>("TofuExchange.Enable", false);
         conf.enable = sConfigMgr->GetOption<bool>("TofuExchange.Loan.Enable", false);
-        conf.feePercent = sConfigMgr->GetOption<uint32>("TofuExchange.Loan.FeePercent", 25);
+        conf.feePercent = sConfigMgr->GetOption<uint32>("TofuExchange.Loan.FeePercent", 20);
         if (conf.feePercent > 1000)
         {
-            LOG_ERROR("module", "mod-tofu-exchange: TofuExchange.Loan.FeePercent {} is above 1000; using 25.", conf.feePercent);
-            conf.feePercent = 25;
+            LOG_ERROR("module", "mod-tofu-exchange: TofuExchange.Loan.FeePercent {} is above 1000; using 20.", conf.feePercent);
+            conf.feePercent = 20;
         }
         {
             std::lock_guard<std::mutex> guard(sLock);
