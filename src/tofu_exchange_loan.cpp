@@ -262,7 +262,7 @@ namespace TofuExchange::Loan
                 AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, "Borrow " + Money(principal) + " now; owe " + Money(owed) + " later.", SENDER_BORROW, i, popup, 0, false);
             }
         }
-        AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Back.", SENDER_BACK, 0);
+        AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Back", SENDER_BACK, 0);
         SendGossipMenuFor(player, TEXT_LOAN, creature);
     }
 

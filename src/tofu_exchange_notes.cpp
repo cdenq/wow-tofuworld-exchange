@@ -304,7 +304,7 @@ namespace TofuExchange::Notes
         AddGossipItemFor(player, GOSSIP_ICON_VENDOR, "Buy doubloons.", SENDER_BUY, 0);
         AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, "Break down my doubloons " + inBags + ".", SENDER_BREAK, 0);
         AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, "Change up my doubloons " + inBags + ".", SENDER_UP, 0);
-        AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Back.", SENDER_BACK, 0);
+        AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Back", SENDER_BACK, 0);
         SendGossipMenuFor(player, TEXT_PAGE, creature);
     }
 

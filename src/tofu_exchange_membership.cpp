@@ -505,7 +505,7 @@ namespace TofuExchange::Club
             std::string confirm = std::string(p == P_CLUB ? "Join " : "Sign up for ") + info.fullName + " for " + Money(premium) + " a week? It renews every 7 days until you cancel.";
             AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, std::string(info.joinLabel) + " " + Money(premium) + " a week.", SenderOf(p, OFF_JOIN), 0, confirm, premium, false);
         }
-        AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Back.", SenderOf(p, OFF_BACK), 0);
+        AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Back", SenderOf(p, OFF_BACK), 0);
         SendGossipMenuFor(player, info.text, creature);
     }
 
