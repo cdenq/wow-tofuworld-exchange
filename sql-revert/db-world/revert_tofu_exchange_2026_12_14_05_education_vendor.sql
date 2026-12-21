@@ -1,5 +1,2 @@
--- Revert of tofu_exchange_2026_12_14_05_education_vendor.sql (wow-tofuworld-exchange). Run by hand in HeidiSQL against acore_world only after the module is removed from the build, or the updater re-applies the forward file at the next start.
--- Removes the npc_vendor list of creature 900080 (Gizzlo's Education tomes).
+-- Revert of tofu_exchange_2026_12_14_05_education_vendor.sql (wow-tofuworld-exchange). The forward file only deletes npc_vendor entry 900080; the Everlook tome lists live in Meezlo Coinwhistle's file in wow-tofuworld-internal (list 900102 (Everlook Trade Academy)), so there is nothing to restore here.
 -- Check: SELECT COUNT(*) FROM acore_world.npc_vendor WHERE entry = 900080; -- expected 0
-
-DELETE FROM `npc_vendor` WHERE `entry` = 900080;

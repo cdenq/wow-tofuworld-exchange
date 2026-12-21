@@ -9,9 +9,8 @@
  * Cashing out: no code; every bond item has a vendor SellPrice (unmatured 75% of face, matured face x 1.10, 1.2315, or 3.0186, defaulted 50%, worthless 1 copper).
  * Repair Rebate Club and Coinwhistle Spirit Express (Afterlife Assurance in code): tofu_exchange_membership.cpp (the spirit healer side of the assurance: tofu_exchange_assurance.cpp). The hub shows their options (Club::AddHubOption), and selects with senders Club::SENDER_FIRST to SENDER_LAST (20 to 39) go to Club::OnSelect.
  * Blackwater Lending (loans): tofu_exchange_loan.cpp. The hub shows its option (Loan::AddHubOption), and selects with senders Loan::SENDER_FIRST to SENDER_LAST go to Loan::OnSelect.
- * Coinwhistle Note Exchange (bearer notes, break down, change up): tofu_exchange_notes.cpp. The hub shows its option (Notes::AddHubOption), and selects with senders Notes::SENDER_FIRST to SENDER_LAST (60 to 69) go to Notes::OnSelect.
- * Education: the hub option Everlook Trade Academy (TofuExchange.Education.Enable) that opens Gizzlo's vendor window, the npc_vendor list of creature 900080 (the Tome of the Grand Master items of mod-tofu-profession-tomes, module SQL tofu_exchange_2026_12_14_05_education_vendor). The core sells only from a creature with the vendor npcflag, so Gizzlo has npcflag 129 (gossip 1 + vendor 128).
- * Everlook Trade Specializations: a second Education hub option (same switch) that opens npc_vendor list 900086, a list-only entry with no creature_template row (the 16 Tome of Specialization items of mod-tofu-profession-tomes, module SQL tofu_exchange_2026_12_16_00_specialization_vendor). SendListInventory(guid, 900086) stores the list as the session's current vendor, and the core's buy handler sells from it.
+ * Coinwhistle Mint (Steamwheedle Doubloons, break down, trade up; "Notes" in code): tofu_exchange_notes.cpp. The hub shows its option (Notes::AddHubOption), and selects with senders Notes::SENDER_FIRST to SENDER_LAST (60 to 69) go to Notes::OnSelect.
+ * Hub order: Repair Rebate Club and Coinwhistle Spirit Express (cog icons), Blackwater Lending, Azeroth Bond Exchange, Coinwhistle Mint. The Everlook tome vendors are Meezlo Coinwhistle's (internal repo, tools/coinwhistle-boxes); Gizzlo keeps npcflag 129 (gossip 1 + vendor 128) because the core sells the Mint's list 900087 only from a creature with the vendor npcflag.
  */
 
 #include "tofu_exchange.h"
@@ -72,9 +71,6 @@ namespace TofuExchange
     constexpr uint32 SENDER_TERM = 2;                  // action = term
     constexpr uint32 SENDER_BUY = 3;                   // action = term * AMOUNTS + amount
     constexpr uint32 SENDER_HUB = 4;                   // the Financial Services hub (first page)
-    constexpr uint32 SENDER_EDUCATION = 50;            // opens the vendor window; 50 to 59 are the Education block
-    constexpr uint32 SENDER_SPECIALIZATIONS = 51;      // opens the specialization tome list
-    constexpr uint32 VENDOR_SPECIALIZATIONS = 900086;  // npc_vendor list only (no creature_template)
 
     enum Outcome : uint8
     {
@@ -101,7 +97,6 @@ namespace TofuExchange
     struct Conf
     {
         bool enable = false;
-        bool education = false;
         uint32 maxPerTerm = 3;                         // 0 = no limit
         bool perCharacter = false;                     // TofuExchange.Bond.LimitScope 1
         std::array<uint32, TERMS> fullChance = { 93, 77, 25 };
@@ -299,7 +294,6 @@ namespace TofuExchange
     {
         Conf conf;
         conf.enable = sConfigMgr->GetOption<bool>("TofuExchange.Enable", false);
-        conf.education = sConfigMgr->GetOption<bool>("TofuExchange.Education.Enable", false);
         conf.maxPerTerm = sConfigMgr->GetOption<uint32>("TofuExchange.Bond.MaxPerTerm", 3);
         uint32 scope = sConfigMgr->GetOption<uint32>("TofuExchange.Bond.LimitScope", 0);
         if (scope > 1)
@@ -333,7 +327,6 @@ namespace TofuExchange
             conf.fullChance[0], conf.defaultChance[0], 100 - conf.fullChance[0] - conf.defaultChance[0],
             conf.fullChance[1], conf.defaultChance[1], 100 - conf.fullChance[1] - conf.defaultChance[1],
             conf.fullChance[2], conf.defaultChance[2], 100 - conf.fullChance[2] - conf.defaultChance[2]);
-        LOG_INFO("module", "mod-tofu-exchange: education vendor {}.", conf.enable && conf.education ? "enabled" : "disabled");
     }
 
     void Deliver(Player* player, Pending const& pending, bool forceMail)
@@ -377,15 +370,10 @@ namespace TofuExchange
             SendGossipMenuFor(player, TEXT_CLOSED, creature);
             return;
         }
-        AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, "Azeroth Bond Exchange", SENDER_BONDS, 0);
         Club::AddHubOption(player);
         Loan::AddHubOption(player);
+        AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, "Azeroth Bond Exchange", SENDER_BONDS, 0);
         Notes::AddHubOption(player);
-        if (GetConf().education)
-        {
-            AddGossipItemFor(player, GOSSIP_ICON_VENDOR, "Everlook Trade Academy", SENDER_EDUCATION, 0);
-            AddGossipItemFor(player, GOSSIP_ICON_VENDOR, "Everlook Trade Specializations", SENDER_SPECIALIZATIONS, 0);
-        }
         SendGossipMenuFor(player, TEXT_HUB, creature);
     }
 
@@ -526,7 +514,7 @@ public:
         // Loan pages; false means its Back option or loans are off, so the hub shows.
         if (Loan::OnSelect(player, creature, sender, action))
             return true;
-        // Note exchange page; false means its Back option or the exchange is off, so the hub shows.
+        // Mint page; false means its Back option or the Mint is off, so the hub shows.
         if (Notes::OnSelect(player, creature, sender, action))
             return true;
 
@@ -535,28 +523,6 @@ public:
             case SENDER_BONDS:
                 ShowBonds(player, creature);
                 return true;
-            case SENDER_EDUCATION:
-            {
-                Conf const conf = GetConf();
-                if (conf.enable && conf.education)
-                {
-                    CloseGossipMenuFor(player);
-                    player->GetSession()->SendListInventory(creature->GetGUID());
-                    return true;
-                }
-                break;
-            }
-            case SENDER_SPECIALIZATIONS:
-            {
-                Conf const conf = GetConf();
-                if (conf.enable && conf.education)
-                {
-                    CloseGossipMenuFor(player);
-                    player->GetSession()->SendListInventory(creature->GetGUID(), VENDOR_SPECIALIZATIONS);
-                    return true;
-                }
-                break;
-            }
             case SENDER_TERM:
                 if (action < TERMS)
                 {

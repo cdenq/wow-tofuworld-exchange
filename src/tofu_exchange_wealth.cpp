@@ -71,7 +71,7 @@ namespace TofuExchange::Wealth
     {
         uint64 gold = 0;
         uint64 goods = 0;                              // gray items at vendor price
-        uint64 notes = 0;                              // bearer notes at face
+        uint64 notes = 0;                              // Steamwheedle Doubloons at face
         uint64 certs = 0;                              // matured, defaulted, and worthless bond certificates at vendor price
         uint32 auctions = 0;
         uint64 aucStored = 0;

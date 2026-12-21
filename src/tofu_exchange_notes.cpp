@@ -1,16 +1,16 @@
 /*
- * wow-tofuworld-exchange (deployed as mod-tofu-exchange): Coinwhistle Note Exchange (Chris, 2026-12-20).
+ * wow-tofuworld-exchange (deployed as mod-tofu-exchange): the Coinwhistle Mint (Chris, 2026-12-20 and 2026-12-21). Code identifiers keep the internal name Notes.
  *
- * Steamwheedle Bearer Notes are items 900149 to 900153 (module SQL tofu_exchange_2026_12_20_00_bearer_notes): one name for all five, worth 1,000, 5,000, 10,000, 25,000, and 100,000 gold, common to legendary quality, stack 200, not bound. Their BuyPrice and SellPrice are both the face value, so any vendor buys them back at face and no gold is made or lost; they let a character carry gold past the core's gold cap.
+ * Steamwheedle Doubloons are items 900149 to 900153 (module SQL tofu_exchange_2026_12_20_00_bearer_notes): one name and one icon (display 47816, the Golden Pig Coin's) for all five, worth 1,000, 5,000, 10,000, 25,000, and 100,000 gold, common to legendary quality, stack 200, not bound. Their BuyPrice and SellPrice are both the face value, so any vendor buys them back at face and no gold is made or lost; they let a character carry gold past the core's gold cap.
  * Gizzlo's hub option opens a page (npc_text 900086) with:
- *   Buy notes: the vendor window of npc_vendor list 900087, a list-only entry with no creature_template row (SendListInventory(guid, 900087), as Everlook Trade Specializations does with 900086).
- *   Break down my notes: every note in the bags becomes notes of the next size down (100,000 = 4 x 25,000; 25,000 = 2 x 10,000 + 5,000; 10,000 = 2 x 5,000; 5,000 = 5 x 1,000; 1,000 stays).
- *   Change up my notes: the face value of every note in the bags, paid back in the fewest notes (largest first).
- * Both swaps run at once (no confirm box; Chris, 2026-12-20), only on the bags (backpack and ordinary bags; the bank is left alone), and only when the result fits in the slots the old notes free plus the empty ones; otherwise nothing changes and Gizzlo says how many more slots are needed. No gold moves, so the gold cap and Blackwater Lending play no part.
+ *   Buy doubloons: the vendor window of npc_vendor list 900087, a list-only entry with no creature_template row (SendListInventory(guid, 900087) stores it as the session's current vendor, and the core's buy handler sells from it).
+ *   Break down my doubloons: every doubloon in the bags becomes doubloons of the next size down (100,000 = 4 x 25,000; 25,000 = 2 x 10,000 + 5,000; 10,000 = 2 x 5,000; 5,000 = 5 x 1,000; 1,000 stays).
+ *   Change up my doubloons: the face value of every doubloon in the bags, paid back in the fewest doubloons (largest first).
+ * Both swaps run at once (no confirm box; Chris, 2026-12-20), only on the bags (backpack and ordinary bags; the bank is left alone), and only when the result fits in the slots the old doubloons free plus the empty ones; otherwise nothing changes and Gizzlo says how many more slots are needed. No gold moves, so the gold cap and Blackwater Lending play no part.
  * Off unless TofuExchange.Enable and TofuExchange.Notes.Enable are 1. Bots never talk to Gizzlo.
  * Guards that run whatever the switches say:
- *   Selling: the core's WorldSession::HandleSellItemOpcode computes SellPrice x count in 32 bits and checks the gold cap with MAX_MONEY_AMOUNT - that, so a stack worth more than the cap (2,147,483,646 copper, about 214,748 gold; for example three 100,000 gold notes) wraps and the seller loses the notes for a wrong amount. PlayerScript::OnPlayerCanSellItem refuses a note stack whose value does not fit in the seller's purse, with a message to split the stack.
- *   Buying: Gizzlo's prices never get a reputation discount (OnPlayerGetReputationPriceDiscount sets 1 for creature 900080), so a note can never be bought below the face value any vendor pays for it.
+ *   Selling: the core's WorldSession::HandleSellItemOpcode computes SellPrice x count in 32 bits and checks the gold cap with MAX_MONEY_AMOUNT - that, so a stack worth more than the cap (2,147,483,646 copper, about 214,748 gold; for example three 100,000 gold doubloons) wraps and the seller loses the doubloons for a wrong amount. PlayerScript::OnPlayerCanSellItem refuses a doubloon stack whose value does not fit in the seller's purse, with a message to split the stack.
+ *   Buying: Gizzlo's prices never get a reputation discount (OnPlayerGetReputationPriceDiscount sets 1 for creature 900080), so a doubloon can never be bought below the face value any vendor pays for it.
  */
 
 #include "tofu_exchange_notes.h"
@@ -99,7 +99,7 @@ namespace TofuExchange::Notes
         return out;
     }
 
-    // "1 x 100,000g, 1 x 25,000g, and 2 x 1,000g notes", largest first.
+    // "1 x 100,000g, 1 x 25,000g, and 2 x 1,000g doubloons", largest first.
     std::string Describe(Counts const& counts)
     {
         std::vector<std::string> parts;
@@ -113,7 +113,7 @@ namespace TofuExchange::Notes
                 out += parts.size() == 2 ? " and " : (i + 1 == parts.size() ? ", and " : ", ");
             out += parts[i];
         }
-        return out + " notes";
+        return out + " doubloons";
     }
 
     // Every note one size down; the face value stays the same.
@@ -210,7 +210,7 @@ namespace TofuExchange::Notes
         while (count)
         {
             CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
-            MailDraft draft("Your bearer notes", "Your bags were full, so here is the rest of your change.\n\nGizzlo Coinwhistle");
+            MailDraft draft("Your doubloons", "Your bags were full, so here is the rest of your coin.\n\nGizzlo Coinwhistle");
             for (uint32 n = 0; n < MAX_MAIL_ITEMS && count; ++n)
             {
                 uint32 put = std::min(count, stack);
@@ -224,7 +224,7 @@ namespace TofuExchange::Notes
             draft.SendMailTo(trans, MailReceiver(player), MailSender(MAIL_CREATURE, NPC_ENTRY));
             CharacterDatabase.CommitTransaction(trans);
         }
-        LOG_ERROR("module", "mod-tofu-exchange: {} ({}): note exchange mailed notes {} the bags refused.", player->GetName(), player->GetGUID().GetCounter(), NOTE_ENTRY[index]);
+        LOG_ERROR("module", "mod-tofu-exchange: {} ({}): mint mailed doubloons {} the bags refused.", player->GetName(), player->GetGUID().GetCounter(), NOTE_ENTRY[index]);
     }
 
     void Swap(Player* player, Creature* creature, bool up)
@@ -236,22 +236,22 @@ namespace TofuExchange::Notes
 
         if (held == Counts{})
         {
-            Whisper(player, creature, "You've got no bearer notes in your bags, $n. Nothing to change.");
+            Whisper(player, creature, "You've got no doubloons in your bags, $n. Nothing to change.");
             return;
         }
 
         Counts out = up ? ChangeUp(held) : BreakDown(held);
         if (out == held)
         {
-            Whisper(player, creature, up ? "Your notes are already as big as they come, $n." : "Those are all 1,000g notes, $n. I don't make anything smaller.");
+            Whisper(player, creature, up ? "Your doubloons are already as big as they come, $n." : "Those are all 1,000g doubloons, $n. I don't strike anything smaller.");
             return;
         }
 
         uint32 needed = 0;
         if (!SlotsNeeded(out, needed))
         {
-            Whisper(player, creature, "My note stock is in a mess today. Come back later, $n.");
-            LOG_ERROR("module", "mod-tofu-exchange: note exchange: an item template of 900149 to 900153 is missing.");
+            Whisper(player, creature, "My coin stock is in a mess today. Come back later, $n.");
+            LOG_ERROR("module", "mod-tofu-exchange: mint: an item template of 900149 to 900153 is missing.");
             return;
         }
         uint32 available = freeSlots + uint32(stacks.size());
@@ -288,7 +288,7 @@ namespace TofuExchange::Notes
         }
 
         Whisper(player, creature, std::string(up ? "All squared away" : "Broken down nice and small") + ", $n: " + Describe(out) + ".");
-        LOG_INFO("module", "mod-tofu-exchange: {} ({}): note exchange {} {} ({}g) to {}.", player->GetName(), player->GetGUID().GetCounter(), up ? "changed up" : "broke down", Describe(held), Commas(TotalGold(held)), Describe(out));
+        LOG_INFO("module", "mod-tofu-exchange: {} ({}): mint {} {} ({}g) to {}.", player->GetName(), player->GetGUID().GetCounter(), up ? "changed up" : "broke down", Describe(held), Commas(TotalGold(held)), Describe(out));
     }
 
     void ShowPage(Player* player, Creature* creature)
@@ -301,9 +301,9 @@ namespace TofuExchange::Notes
         std::string inBags = total ? "(" + Commas(total) + "g in your bags)" : "(none in your bags)";
 
         ClearGossipMenuFor(player);
-        AddGossipItemFor(player, GOSSIP_ICON_VENDOR, "Buy notes.", SENDER_BUY, 0);
-        AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, "Break down my notes " + inBags + ".", SENDER_BREAK, 0);
-        AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, "Change up my notes " + inBags + ".", SENDER_UP, 0);
+        AddGossipItemFor(player, GOSSIP_ICON_VENDOR, "Buy doubloons.", SENDER_BUY, 0);
+        AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, "Break down my doubloons " + inBags + ".", SENDER_BREAK, 0);
+        AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, "Change up my doubloons " + inBags + ".", SENDER_UP, 0);
         AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Back.", SENDER_BACK, 0);
         SendGossipMenuFor(player, TEXT_PAGE, creature);
     }
@@ -311,7 +311,7 @@ namespace TofuExchange::Notes
     void AddHubOption(Player* player)
     {
         if (sEnabled.load())
-            AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, "Coinwhistle Note Exchange", SENDER_SHOW, 0);
+            AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, "Coinwhistle Mint", SENDER_SHOW, 0);
     }
 
     bool OnSelect(Player* player, Creature* creature, uint32 sender, uint32 /*action*/)
@@ -342,7 +342,7 @@ namespace TofuExchange::Notes
         bool exchange = sConfigMgr->GetOption<bool>("TofuExchange.Enable", false);
         bool notes = sConfigMgr->GetOption<bool>("TofuExchange.Notes.Enable", false);
         sEnabled = exchange && notes;
-        LOG_INFO("module", "mod-tofu-exchange: coinwhistle note exchange {}.", sEnabled.load() ? "enabled" : "disabled");
+        LOG_INFO("module", "mod-tofu-exchange: coinwhistle mint {}.", sEnabled.load() ? "enabled" : "disabled");
     }
 }
 
@@ -363,7 +363,7 @@ public:
         uint64 room = money < MAX_MONEY_AMOUNT ? uint64(MAX_MONEY_AMOUNT) - money : 0;
         if (value < room)
             return true;
-        ChatHandler(player->GetSession()).SendSysMessage("That stack of bearer notes is worth " + Commas(value / 10000) + "g, but your purse can only hold " + Commas(room / 10000) + "g more. Split the stack and sell fewer notes at a time, or spend some gold first.");
+        ChatHandler(player->GetSession()).SendSysMessage("That stack of doubloons is worth " + Commas(value / 10000) + "g, but your purse can only hold " + Commas(room / 10000) + "g more. Split the stack and sell fewer doubloons at a time, or spend some gold first.");
         return false;
     }
 

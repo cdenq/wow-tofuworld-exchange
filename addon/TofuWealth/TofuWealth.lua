@@ -11,7 +11,7 @@ local ISSUERS = { [0] = "Kirin Tor", [1] = "Steamwheedle", [2] = "Venture Co." }
 -- Box tooltips, in box order (Cash, Investments, Inventory, Listed Inventory, Receivables).
 local BOX_TIPS = {
   "The gold carried by all characters, plus the gold in the guild bank.",
-  "The bonds carried by all characters, plus bond certificates and Steamwheedle Bearer Notes. Counts bags, bank, mail, and the guild bank. Stored values bonds at face; Projected at their expected payout.",
+  "The bonds carried by all characters, plus bond certificates and Steamwheedle Doubloons. Counts bags, bank, mail, and the guild bank. Stored values bonds at face; Projected at their expected payout.",
   "Only the junk (gray) items carried by all characters, at their vendor price. Counts bags, bank, mail, and the guild bank. Trade goods, gear, and other items are not counted.",
   "The auction house postings of all characters, after the auction house cut. Stored counts current bids only; Projected counts buyouts.",
   "The gold sitting in the mailbox for all characters. Cash-on-delivery charges are not counted.",
@@ -298,7 +298,7 @@ Render = function()
     bondTotal = bondTotal + value[term]
   end
   bondRows[#bondRows + 1] = { "Certificates (matured, defaulted, worthless)", "", Money(certs) }
-  bondRows[#bondRows + 1] = { "Steamwheedle Bearer Notes", "", Money(t.notes) }
+  bondRows[#bondRows + 1] = { "Steamwheedle Doubloons", "", Money(t.notes) }
   bondRows[#bondRows + 1] = { "Total", tostring(#d.bonds), Money(bondTotal + certs + t.notes) }
   y = Table(y, { { "Bond", 12, 260, "LEFT" }, { "Held", 280, 60, "RIGHT" }, { projected and "Projected (EV)" or "Stored (face)", 350, 180, "RIGHT" } }, bondRows)
   if showHolders then

@@ -626,7 +626,7 @@ namespace TofuExchange::Club
     {
         for (uint32 p = 0; p < PRODUCTS; ++p)
             if (Enabled(p))
-                AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, PRODUCT[p].hubLabel, SenderOf(p, OFF_SHOW), 0);
+                AddGossipItemFor(player, GOSSIP_ICON_INTERACT_1, PRODUCT[p].hubLabel, SenderOf(p, OFF_SHOW), 0);
     }
 
     bool OnSelect(Player* player, Creature* creature, uint32 sender, uint32 /*action*/)

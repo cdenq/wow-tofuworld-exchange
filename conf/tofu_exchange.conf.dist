@@ -52,18 +52,6 @@ TofuExchange.Bond.VentureCo.FullChance = 25
 TofuExchange.Bond.VentureCo.DefaultChance = 50
 
 ###################################################################################################
-# Education (Gizzlo's vendor window: the Tome of the Grand Master items of mod-tofu-profession-tomes)
-#
-# The list is npc_vendor of creature 900080 (module SQL tofu_exchange_2026_12_14_05_education_vendor); each tome costs its item BuyPrice.
-###################################################################################################
-
-#    TofuExchange.Education.Enable
-#        Description: Gizzlo's hub shows Everlook Trade Academy, which opens his vendor window (also needs TofuExchange.Enable = 1).
-#        Default:     0
-
-TofuExchange.Education.Enable = 0
-
-###################################################################################################
 # Coinwhistle Repair Rebate Club (Gizzlo's weekly membership; src/tofu_exchange_membership.cpp)
 #
 # Joining takes the week's premium; every repair (own gold or guild bank) is mailed back right away, up to the week's cap (none by default). The premium is taken again at each 7-day deadline until the character cancels or cannot pay. Brackets by character level at payment: 1to29, 30to59, 60to69, 70to79, 80. Amounts in whole gold.
@@ -139,14 +127,14 @@ TofuExchange.Loan.Enable = 0
 TofuExchange.Loan.FeePercent = 20
 
 ###################################################################################################
-# Coinwhistle Note Exchange, called Notes in keys and code (Steamwheedle Bearer Notes; src/tofu_exchange_notes.cpp)
+# Coinwhistle Mint, called Notes in keys and code (Steamwheedle Doubloons; src/tofu_exchange_notes.cpp)
 #
-# Items 900149 to 900153 (module SQL tofu_exchange_2026_12_20_00_bearer_notes): one name, worth 1,000 to 100,000 gold, stack 200, not bound. Any vendor buys them back at face value, so gold past the core's gold cap can be carried as notes.
-# Gizzlo's page sells them (npc_vendor list 900087), breaks every note in the bags down one size, and changes them all up into the fewest notes.
+# Items 900149 to 900153 (module SQL tofu_exchange_2026_12_20_00_bearer_notes): one name, worth 1,000 to 100,000 gold, stack 200, not bound. Any vendor buys them back at face value, so gold past the core's gold cap can be carried as doubloons.
+# Gizzlo's page sells them (npc_vendor list 900087), breaks every doubloon in the bags down one size, and changes them all up into the fewest doubloons.
 ###################################################################################################
 
 #    TofuExchange.Notes.Enable
-#        Description: Gizzlo offers the Coinwhistle Note Exchange (also needs TofuExchange.Enable = 1). Notes already in the world sell to any vendor either way.
+#        Description: Gizzlo offers the Coinwhistle Mint (also needs TofuExchange.Enable = 1). Doubloons already in the world sell to any vendor either way.
 #        Default:     0
 
 TofuExchange.Notes.Enable = 0
@@ -154,7 +142,7 @@ TofuExchange.Notes.Enable = 0
 ###################################################################################################
 # Guild Wealth Info, called Wealth in code (src/tofu_exchange_wealth.cpp; client addon addon/TofuWealth)
 #
-# A button on the guild bank frame opens a window with the wealth of every member of the player's guild: bonds and bearer notes, auction postings, gray items, gold on characters and in the guild bank, and gold in mail.
+# A button on the guild bank frame opens a window with the wealth of every member of the player's guild: bonds and Steamwheedle Doubloons, auction postings, gray items, gold on characters and in the guild bank, and gold in mail.
 # The addon asks with ".tofuwealth" on the core's addon command channel and the server answers with hidden addon whispers. Characters on accounts with GM access are not counted.
 # While it is off (either switch 0) the server does not answer, and the addon hides its button.
 ###################################################################################################
