@@ -8,7 +8,14 @@ local HELLO_TIMEOUT = 3
 local BUTTON_POS = { 24, 34 }          -- bottom left of GuildBankFrame, just above "Available Amount:" (GuildBankMoneyLimitLabel at 26, 16, 13 high)
 
 local ISSUERS = { [0] = "Kirin Tor", [1] = "Steamwheedle", [2] = "Venture Co." }
-local GOODS_TIP = "Vendor price of every gray (junk) item held by guild members, in bags, bank, and mail, plus the guild bank. Does not count trade goods, gear, or other non-junk items, since there is no clean rule for what sells on the AH and what does not."
+-- Box tooltips, in box order (Cash, Investments, Inventory, Listed Inventory, Receivables).
+local BOX_TIPS = {
+  "The gold carried by all characters, plus the gold in the guild bank.",
+  "The bonds carried by all characters, plus bond certificates and Steamwheedle Bearer Notes. Counts bags, bank, mail, and the guild bank. Stored values bonds at face; Projected at their expected payout.",
+  "Only the junk (gray) items carried by all characters, at their vendor price. Counts bags, bank, mail, and the guild bank. Trade goods, gear, and other items are not counted.",
+  "The auction house postings of all characters, after the auction house cut. Stored counts current bids only; Projected counts buyouts.",
+  "The gold sitting in the mailbox for all characters. Cash-on-delivery charges are not counted.",
+}
 local JAMBA_TIP = "The gold this character keeps on hand, set in Jamba-Trade (\"Adjust Toon Money While Visiting The Guild Bank\" and \"Amount of Gold\"). At the guild bank, gold above it is deposited and a shortfall is withdrawn, so a character sitting exactly at this amount has nothing spare. \"Off\" means the character has no Jamba keep set."
 
 local GOLD_ICON = "|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t"
@@ -275,8 +282,8 @@ Render = function()
   HelpMark("jambaTip", 442, y, JAMBA_TIP)
   y = Table(y, { { "#", 12, 24, "LEFT" }, { "Character", 40, 120, "LEFT" }, { "Account", 165, 120, "LEFT" }, { "Jamba kept", 290, 150, "RIGHT" }, { "Gold", 460, 170, "RIGHT" } }, goldRows)
 
-  -- 2. Bonds
-  y = Section(y - 6, "Bonds")
+  -- 2. Investments (Bonds)
+  y = Section(y - 6, "Investments (Bonds)")
   BodyButton("holders", 540, y + 20, 90, showHolders and "Hide holders" or "Show holders", function() showHolders = not showHolders; Render() end)
   local held, value = { [0] = 0, 0, 0 }, { [0] = 0, 0, 0 }
   for _, b in ipairs(d.bonds) do
@@ -302,8 +309,8 @@ Render = function()
     y = Table(y, { { "Character", 12, 120, "LEFT" }, { "Account", 135, 110, "LEFT" }, { "Bond", 250, 150, "LEFT" }, { projected and "Projected (EV)" or "Stored (face)", 400, 170, "RIGHT" }, { "Matures in", 580, 80, "RIGHT" } }, holderRows)
   end
 
-  -- 3. Auction house postings
-  y = Section(y - 6, "Auction house postings")
+  -- 3. Listed Inventory (Auction House)
+  y = Section(y - 6, "Listed Inventory (Auction House)")
   BodyButton("aucAll", 540, y + 20, 90, showAll.auctions and "Top only" or "Show all", function() showAll.auctions = not showAll.auctions; Render() end)
   local aucRows = {}
   local aucValue = function(c) return projected and c.aucProjected or c.aucStored end
@@ -314,8 +321,8 @@ Render = function()
   end
   y = Table(y, { { "#", 12, 24, "LEFT" }, { "Character", 40, 120, "LEFT" }, { "Account", 165, 120, "LEFT" }, { "Postings", 290, 70, "RIGHT" }, { projected and "Projected (buyouts)" or "Stored (bids)", 370, 200, "RIGHT" } }, aucRows)
 
-  -- 4. Incoming gold (mailbox)
-  y = Section(y - 6, "Incoming gold (mailbox)")
+  -- 4. Receivables (Mailbox)
+  y = Section(y - 6, "Receivables (Mailbox)")
   BodyButton("mailAll", 540, y + 20, 90, showAll.mail and "Top only" or "Show all", function() showAll.mail = not showAll.mail; Render() end)
   local mailRows = {}
   for _, c in ipairs(SortedBy(d.chars, function(c) return c.mailGold end)) do
@@ -325,8 +332,8 @@ Render = function()
   end
   y = Table(y, { { "#", 12, 24, "LEFT" }, { "Character", 40, 120, "LEFT" }, { "Account", 165, 120, "LEFT" }, { "Letters", 290, 70, "RIGHT" }, { "Gold in mail", 370, 200, "RIGHT" } }, mailRows)
 
-  -- 5. Liabilities: Blackwater Lending loans still owed, every character with one.
-  y = Section(y - 6, "Liabilities (Blackwater loans)")
+  -- 5. Liabilities (Loans): Blackwater Lending loans still owed, every character with one.
+  y = Section(y - 6, "Liabilities (Loans)")
   local debtRows = {}
   for _, c in ipairs(SortedBy(d.chars, function(c) return c.debt end)) do
     if c.debt > 0 then
@@ -395,7 +402,7 @@ local function CreateWindow()
   window.breakdown = window:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   window.breakdown:SetPoint("TOP", bar, "BOTTOM", 0, -3)
 
-  -- Five boxes in one row.
+  -- Five boxes in one row, each title with a "(?)" tooltip.
   window.boxes = {}
   local titles = { "Cash", "Investments", "Inventory", "Listed Inventory", "Receivables" }
   local gap = (WIDTH - 32 - 5 * BOX_W) / 4
@@ -406,11 +413,11 @@ local function CreateWindow()
     box:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", tile = true, tileSize = 16, edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
     box:SetBackdropColor(0, 0, 0, 0.4)
     box.label = box:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    box.label:SetPoint("TOP", 0, -7)
+    box.label:SetPoint("TOP", -10, -7)
     box.label:SetText(title)
     box.value = box:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     box.value:SetPoint("BOTTOM", 0, 8)
-    if title == "Inventory" then
+    do
       local mark = CreateFrame("Frame", nil, box)
       mark:SetWidth(18); mark:SetHeight(12)
       mark:SetPoint("LEFT", box.label, "RIGHT", 2, 0)
@@ -418,7 +425,7 @@ local function CreateWindow()
       local q = mark:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
       q:SetPoint("LEFT")
       q:SetText("(?)")
-      Tip(mark, GOODS_TIP)
+      Tip(mark, BOX_TIPS[i])
     end
     window.boxes[i] = box
   end
