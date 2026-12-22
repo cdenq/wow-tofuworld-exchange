@@ -101,6 +101,7 @@ end
 
 local WIDTH, HEIGHT = 760, 576
 local BOX_W = 140
+local RIGHT = 690                       -- right edge of every section's gold column and Expand button (the body is 700 wide)
 
 local fontPool, fontUsed = {}, 0
 local widgetPool = {}
@@ -264,7 +265,7 @@ Render = function()
 
   -- 1. Gold (held by characters); the Jamba checkbox sits on the heading line.
   y = Section(y, "Gold")
-  BodyButton("goldAll", 540, y + 20, 90, showAll.gold and "Top only" or "Show all", function() showAll.gold = not showAll.gold; Render() end)
+  BodyButton("goldAll", RIGHT - 90, y + 20, 90, showAll.gold and "Collapse" or "Expand", function() showAll.gold = not showAll.gold; Render() end)
   BodyCheck("keepCheck", 50, y + 24, "Hide characters at Jamba-kept limit", hideAtKeep, function(self) hideAtKeep = self:GetChecked() and true or false; Render() end)
   local goldRows = {}
   for _, c in ipairs(SortedBy(d.chars, function(c) return c.gold end)) do
@@ -279,11 +280,11 @@ Render = function()
     end
   end
   HelpMark("jambaTip", 442, y, JAMBA_TIP)
-  y = Table(y, { { "#", 12, 24, "LEFT" }, { "Character", 40, 120, "LEFT" }, { "Account", 165, 120, "LEFT" }, { "Jamba kept", 290, 150, "RIGHT" }, { "Gold", 460, 170, "RIGHT" } }, goldRows)
+  y = Table(y, { { "#", 12, 24, "LEFT" }, { "Character", 40, 120, "LEFT" }, { "Account", 165, 120, "LEFT" }, { "Jamba kept", 290, 150, "RIGHT" }, { "Gold", RIGHT - 170, 170, "RIGHT" } }, goldRows)
 
   -- 2. Investments (Bonds)
   y = Section(y - 6, "Investments (Bonds)")
-  BodyButton("holders", 540, y + 20, 90, showHolders and "Hide holders" or "Show holders", function() showHolders = not showHolders; Render() end)
+  BodyButton("holders", RIGHT - 90, y + 20, 90, showHolders and "Collapse" or "Expand", function() showHolders = not showHolders; Render() end)
   local held, value = { [0] = 0, 0, 0 }, { [0] = 0, 0, 0 }
   for _, b in ipairs(d.bonds) do
     held[b.term] = (held[b.term] or 0) + 1
@@ -293,24 +294,39 @@ Render = function()
   local bondRows = {}
   local bondTotal = 0
   for term = 0, 2 do
-    bondRows[#bondRows + 1] = { ISSUERS[term], tostring(held[term]), Money(value[term]) }
+    bondRows[#bondRows + 1] = { tostring(term + 1), ISSUERS[term], tostring(held[term]), Money(value[term]) }
     bondTotal = bondTotal + value[term]
   end
-  bondRows[#bondRows + 1] = { "Certificates (matured, defaulted, worthless)", "", Money(certs) }
-  bondRows[#bondRows + 1] = { "Steamwheedle Doubloons", "", Money(t.notes) }
-  bondRows[#bondRows + 1] = { "Total", tostring(#d.bonds), Money(bondTotal + certs + t.notes) }
-  y = Table(y, { { "Bond", 12, 260, "LEFT" }, { "Held", 280, 60, "RIGHT" }, { projected and "Projected (EV)" or "Stored (face)", 350, 180, "RIGHT" } }, bondRows)
+  bondRows[#bondRows + 1] = { "4", "Certificates (matured, defaulted, worthless)", "", Money(certs) }
+  bondRows[#bondRows + 1] = { "5", "Steamwheedle Doubloons", "", Money(t.notes) }
+  bondRows[#bondRows + 1] = { "", "Total", tostring(#d.bonds), Money(bondTotal + certs + t.notes) }
+  y = Table(y, { { "#", 12, 24, "LEFT" }, { "Bond", 40, 260, "LEFT" }, { "Held", 300, 60, "RIGHT" }, { projected and "Projected (EV)" or "Stored (face)", RIGHT - 200, 200, "RIGHT" } }, bondRows)
   if showHolders then
-    local holderRows = {}
+    -- One row per character, issuer, bond amount, and shown time left, soonest first; bonds alike in all four share a row and add up.
+    local groups, byKey = {}, {}
     for _, b in ipairs(SortedBy(d.bonds, function(b) return -b.secondsLeft end)) do
-      holderRows[#holderRows + 1] = { b.name == "-" and "Guild bank" or b.name, AccountOf(d, b.name), ISSUERS[b.term] .. " " .. Commas(math.floor(b.face / 10000)) .. "g", Money(projected and b.ev or b.face), Duration(b.secondsLeft) }
+      local left = Duration(b.secondsLeft)
+      local key = b.name .. "|" .. b.term .. "|" .. b.face .. "|" .. left
+      local g = byKey[key]
+      if not g then
+        g = { bond = b, left = left, count = 0, value = 0 }
+        byKey[key] = g
+        groups[#groups + 1] = g
+      end
+      g.count = g.count + 1
+      g.value = g.value + (projected and b.ev or b.face)
     end
-    y = Table(y, { { "Character", 12, 120, "LEFT" }, { "Account", 135, 110, "LEFT" }, { "Bond", 250, 150, "LEFT" }, { projected and "Projected (EV)" or "Stored (face)", 400, 170, "RIGHT" }, { "Matures in", 580, 80, "RIGHT" } }, holderRows)
+    local holderRows = {}
+    for i, g in ipairs(groups) do
+      local b = g.bond
+      holderRows[i] = { tostring(i), b.name == "-" and "Guild bank" or b.name, AccountOf(d, b.name), ISSUERS[b.term], Commas(math.floor(b.face / 10000)) .. GOLD_ICON, tostring(g.count), g.left, Money(g.value) }
+    end
+    y = Table(y, { { "#", 12, 24, "LEFT" }, { "Character", 40, 120, "LEFT" }, { "Account", 165, 100, "LEFT" }, { "Bond", 270, 85, "LEFT" }, { "Bond Amount", 355, 75, "RIGHT" }, { "Bond Count", 435, 70, "RIGHT" }, { "Matures in", 510, 65, "RIGHT" }, { projected and "Projected (EV)" or "Stored (face)", RIGHT - 115, 115, "RIGHT" } }, holderRows)
   end
 
   -- 3. Listed Inventory (Auction House)
   y = Section(y - 6, "Listed Inventory (Auction House)")
-  BodyButton("aucAll", 540, y + 20, 90, showAll.auctions and "Top only" or "Show all", function() showAll.auctions = not showAll.auctions; Render() end)
+  BodyButton("aucAll", RIGHT - 90, y + 20, 90, showAll.auctions and "Collapse" or "Expand", function() showAll.auctions = not showAll.auctions; Render() end)
   local aucRows = {}
   local aucValue = function(c) return projected and c.aucProjected or c.aucStored end
   for _, c in ipairs(SortedBy(d.chars, aucValue)) do
@@ -318,18 +334,18 @@ Render = function()
       aucRows[#aucRows + 1] = { tostring(#aucRows + 1), c.name, c.account, tostring(c.auctions), Money(aucValue(c)) }
     end
   end
-  y = Table(y, { { "#", 12, 24, "LEFT" }, { "Character", 40, 120, "LEFT" }, { "Account", 165, 120, "LEFT" }, { "Postings", 290, 70, "RIGHT" }, { projected and "Projected (buyouts)" or "Stored (bids)", 370, 200, "RIGHT" } }, aucRows)
+  y = Table(y, { { "#", 12, 24, "LEFT" }, { "Character", 40, 120, "LEFT" }, { "Account", 165, 120, "LEFT" }, { "Postings", 290, 70, "RIGHT" }, { projected and "Projected (buyouts)" or "Stored (bids)", RIGHT - 200, 200, "RIGHT" } }, aucRows)
 
   -- 4. Receivables (Mailbox)
   y = Section(y - 6, "Receivables (Mailbox)")
-  BodyButton("mailAll", 540, y + 20, 90, showAll.mail and "Top only" or "Show all", function() showAll.mail = not showAll.mail; Render() end)
+  BodyButton("mailAll", RIGHT - 90, y + 20, 90, showAll.mail and "Collapse" or "Expand", function() showAll.mail = not showAll.mail; Render() end)
   local mailRows = {}
   for _, c in ipairs(SortedBy(d.chars, function(c) return c.mailGold end)) do
     if c.mailGold > 0 and (showAll.mail or #mailRows < 3) then
       mailRows[#mailRows + 1] = { tostring(#mailRows + 1), c.name, c.account, tostring(c.letters), Money(c.mailGold) }
     end
   end
-  y = Table(y, { { "#", 12, 24, "LEFT" }, { "Character", 40, 120, "LEFT" }, { "Account", 165, 120, "LEFT" }, { "Letters", 290, 70, "RIGHT" }, { "Gold in mail", 370, 200, "RIGHT" } }, mailRows)
+  y = Table(y, { { "#", 12, 24, "LEFT" }, { "Character", 40, 120, "LEFT" }, { "Account", 165, 120, "LEFT" }, { "Letters", 290, 70, "RIGHT" }, { "Gold in mail", RIGHT - 200, 200, "RIGHT" } }, mailRows)
 
   -- 5. Liabilities (Loans): Blackwater Lending loans still owed, every character with one.
   y = Section(y - 6, "Liabilities (Loans)")
@@ -339,7 +355,7 @@ Render = function()
       debtRows[#debtRows + 1] = { tostring(#debtRows + 1), c.name, c.account, Money(c.debt) }
     end
   end
-  y = Table(y, { { "#", 12, 24, "LEFT" }, { "Character", 40, 120, "LEFT" }, { "Account", 165, 120, "LEFT" }, { "Owed", 370, 200, "RIGHT" } }, debtRows)
+  y = Table(y, { { "#", 12, 24, "LEFT" }, { "Character", 40, 120, "LEFT" }, { "Account", 165, 120, "LEFT" }, { "Owed", RIGHT - 200, 200, "RIGHT" } }, debtRows)
 
   content:SetHeight(-y + 10)
 end
