@@ -302,7 +302,7 @@ Render = function()
   bondRows[#bondRows + 1] = { "", "Total", tostring(#d.bonds), Money(bondTotal + certs + t.notes) }
   y = Table(y, { { "#", 12, 24, "LEFT" }, { "Bond", 40, 260, "LEFT" }, { "Held", 300, 60, "RIGHT" }, { projected and "Projected (EV)" or "Stored (face)", RIGHT - 200, 200, "RIGHT" } }, bondRows)
   if showHolders then
-    -- One row per character, issuer, bond amount, and shown time left, soonest first; bonds alike in all four share a row and add up.
+    -- One row per character, issuer, value (face of one bond), and shown time left, soonest first; bonds alike in all four share a row and add up.
     local groups, byKey = {}, {}
     for _, b in ipairs(SortedBy(d.bonds, function(b) return -b.secondsLeft end)) do
       local left = Duration(b.secondsLeft)
@@ -321,7 +321,7 @@ Render = function()
       local b = g.bond
       holderRows[i] = { tostring(i), b.name == "-" and "Guild bank" or b.name, AccountOf(d, b.name), ISSUERS[b.term], Commas(math.floor(b.face / 10000)) .. GOLD_ICON, tostring(g.count), g.left, Money(g.value) }
     end
-    y = Table(y, { { "#", 12, 24, "LEFT" }, { "Character", 40, 120, "LEFT" }, { "Account", 165, 100, "LEFT" }, { "Bond", 270, 85, "LEFT" }, { "Bond Amount", 355, 75, "RIGHT" }, { "Bond Count", 435, 70, "RIGHT" }, { "Matures in", 510, 65, "RIGHT" }, { projected and "Projected (EV)" or "Stored (face)", RIGHT - 115, 115, "RIGHT" } }, holderRows)
+    y = Table(y, { { "#", 12, 24, "LEFT" }, { "Character", 40, 120, "LEFT" }, { "Account", 165, 100, "LEFT" }, { "Bond", 270, 85, "LEFT" }, { "Value", 355, 75, "RIGHT" }, { "Bond Count", 435, 70, "RIGHT" }, { "Matures in", 510, 65, "RIGHT" }, { projected and "Projected (EV)" or "Stored (face)", RIGHT - 115, 115, "RIGHT" } }, holderRows)
   end
 
   -- 3. Listed Inventory (Auction House)
