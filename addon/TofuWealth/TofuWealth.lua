@@ -8,7 +8,7 @@ local HELLO_TIMEOUT = 3
 local BUTTON_POS = { 24, 34 }          -- bottom left of GuildBankFrame, just above "Available Amount:" (GuildBankMoneyLimitLabel at 26, 16, 13 high)
 
 local ISSUERS = { [0] = "Kirin Tor", [1] = "Steamwheedle", [2] = "Venture Co." }
--- Box tooltips, in box order (Cash, Investments, Inventory, Listed Inventory, Receivables).
+-- Box tooltips, in box order (Gold, Investments, Inventory, Listed Inventory, Receivables).
 local BOX_TIPS = {
   "The gold carried by all characters, plus the gold in the guild bank.",
   "The bonds carried by all characters, plus bond certificates and Steamwheedle Doubloons. Counts bags, bank, mail, and the guild bank. Stored values bonds at face; Projected at their expected payout.",
@@ -262,11 +262,10 @@ Render = function()
 
   local y = -4
 
-  -- 1. Gold held by characters
-  y = Section(y, "Gold held by characters")
+  -- 1. Gold (held by characters); the Jamba checkbox sits on the heading line.
+  y = Section(y, "Gold")
   BodyButton("goldAll", 540, y + 20, 90, showAll.gold and "Top only" or "Show all", function() showAll.gold = not showAll.gold; Render() end)
-  BodyCheck("keepCheck", 8, y + 2, "Hide characters sitting exactly at their Jamba kept amount", hideAtKeep, function(self) hideAtKeep = self:GetChecked() and true or false; Render() end)
-  y = y - 22
+  BodyCheck("keepCheck", 50, y + 24, "Hide characters at Jamba-kept limit", hideAtKeep, function(self) hideAtKeep = self:GetChecked() and true or false; Render() end)
   local goldRows = {}
   for _, c in ipairs(SortedBy(d.chars, function(c) return c.gold end)) do
     local include = not (hideAtKeep and c.keep >= 0 and c.gold == c.keep)
@@ -404,7 +403,7 @@ local function CreateWindow()
 
   -- Five boxes in one row, each title with a "(?)" tooltip.
   window.boxes = {}
-  local titles = { "Cash", "Investments", "Inventory", "Listed Inventory", "Receivables" }
+  local titles = { "Gold", "Investments", "Inventory", "Listed Inventory", "Receivables" }
   local gap = (WIDTH - 32 - 5 * BOX_W) / 4
   for i, title in ipairs(titles) do
     local box = CreateFrame("Frame", nil, window)
