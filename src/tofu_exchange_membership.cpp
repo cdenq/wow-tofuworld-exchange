@@ -1,7 +1,7 @@
 /*
  * wow-tofuworld-exchange (deployed as mod-tofu-exchange): weekly per-character memberships sold by Gizzlo Coinwhistle (creature 900080). One engine runs two products: the Coinwhistle Repair Rebate Club (product 1) and Coinwhistle Spirit Express (product 2, called Afterlife Assurance or Assurance in code, conf, and tables; its spirit healer option is in tofu_exchange_assurance.cpp).
  *
- * Membership (both products): joining at Gizzlo takes the week's premium (by the character's level bracket at payment) and starts a 7-day real-time period (the club also gets that bracket's rebate cap). At the deadline the premium is taken again (renewal) and the next period runs from the old deadline; a deadline missed while offline is handled at login, one payment per missed week, stopping at the first payment the character cannot afford. Cancel stops renewal without a refund; the period runs out and the membership ends. Every payment, failed renewal, and end sends a mail. Lifetime weeks paid are kept forever.
+ * Membership (both products): joining at Gizzlo takes the week's premium (by the character's level bracket at payment) and starts a 7-day real-time period (the club also gets that bracket's rebate cap). At the deadline the premium is taken again (renewal) and the next period starts at that moment. A deadline that passes while the character is offline (or the product is off) pauses the membership: the next login takes one payment and starts a new period then; missed weeks are neither charged nor counted. Cancel stops renewal without a refund; the period runs out and the membership ends. Every payment, failed renewal, and end sends a mail. Lifetime weeks paid are kept forever.
  * Member Exclusive (each product counts its own weeks): on each payment, with N = weeks paid before it, N% chance of Landro's Pet Box (50301) and N/2% chance of Landro's Gift Box (54218), rolled independently, mailed separately.
  * Rebate: PlayerScript::OnPlayerBeforeDurabilityRepair fires before the core repairs (one item or Repair All) with the final discount and the guild-bank flag, but no cost and no after-repair hook exists. So the module computes each damaged item's cost with the core's own formula (Player::DurabilityRepair) and, on the player's next update, rebates the items now at full durability: the core restores an item only when its charge (own gold or guild bank) succeeded. The rebate is mailed at once, limited by the period's cap; a cap of 0 means no cap.
  * State: acore_characters.tofu_exchange_membership (key guid and product), loaded once at startup into memory and written on every change. Bots never talk to Gizzlo, so they never have a row; their repairs leave after one map lookup.
@@ -47,7 +47,6 @@ namespace TofuExchange::Club
     constexpr uint32 WEEK = 7 * 24 * 3600;
     constexpr uint32 ITEM_PET_BOX = 50301;
     constexpr uint32 ITEM_GIFT_BOX = 54218;
-    constexpr uint32 MAX_CATCHUP = 520;                // payments handled in one go (10 years of missed weeks)
 
     // Products: index 0 = the club (product 1, senders 20 to 29), index 1 = Afterlife Assurance (product 2, senders 30 to 39).
     constexpr uint32 PRODUCTS = 2;
@@ -254,8 +253,8 @@ namespace TofuExchange::Club
         draft.SendMailTo(trans, MailReceiver(player), MailSender(MAIL_CREATURE, NPC_ENTRY), MAIL_CHECK_MASK_NONE, 0);
     }
 
-    // Takes one week's premium. start = when the new period begins (now when joining, the old deadline when renewing). On a failed renewal the membership ends.
-    bool Pay(Player* player, uint32 p, Member& m, uint32 start, bool renewal)
+    // Takes one week's premium. The new period starts now. On a failed renewal the membership ends.
+    bool Pay(Player* player, uint32 p, Member& m, bool renewal)
     {
         Conf conf = GetConf();
         ProductInfo const& info = PRODUCT[p];
@@ -282,7 +281,7 @@ namespace TofuExchange::Club
         player->ModifyMoney(-int32(premium));
         uint32 weeksBefore = m.weeksPaid;
         m.weeksPaid = weeksBefore + 1;
-        m.periodEnd = start + WEEK;
+        m.periodEnd = Now() + WEEK;
         m.autorenew = true;
         m.premium = premium;
         m.cap = cap;
@@ -310,7 +309,7 @@ namespace TofuExchange::Club
         return true;
     }
 
-    // Handles every deadline that has passed: renewals (one per missed week) or the end of a canceled membership.
+    // Handles a deadline that has passed: one renewal payment, however long ago the deadline was, or the end of a canceled membership.
     void ProcessDeadlines(Player* player, uint32 p)
     {
         if (!Enabled(p))
@@ -320,23 +319,20 @@ namespace TofuExchange::Club
             return;
         ProductInfo const& info = PRODUCT[p];
 
-        uint32 now = Now();
-        for (uint32 i = 0; i < MAX_CATCHUP && m.periodEnd && m.periodEnd <= now; ++i)
+        if (!m.periodEnd || m.periodEnd > Now())
+            return;
+        if (m.autorenew)
         {
-            if (!m.autorenew)
-            {
-                m.periodEnd = 0;
-                CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
-                SaveRow(trans, p, m);
-                SendMail(trans, player, std::string(info.mailPrefix) + ": Membership Ended", player->GetName() + ",\n\nYour paid week is up and, as you asked, I did not renew. Your " + std::to_string(m.weeksPaid) + " weeks as a member stay on my books whenever you want back in.\n\nGizzlo", 0, {});
-                CharacterDatabase.CommitTransaction(trans);
-                PutMember(p, m);
-                LOG_INFO("module", "mod-tofu-exchange: {} ({}): {} membership ended (canceled) after {} weeks.", player->GetName(), m.guid, info.logName, m.weeksPaid);
-                return;
-            }
-            if (!Pay(player, p, m, m.periodEnd, true))
-                return;
+            Pay(player, p, m, true);
+            return;
         }
+        m.periodEnd = 0;
+        CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
+        SaveRow(trans, p, m);
+        SendMail(trans, player, std::string(info.mailPrefix) + ": Membership Ended", player->GetName() + ",\n\nYour paid week is up and, as you asked, I did not renew. Your " + std::to_string(m.weeksPaid) + " weeks as a member stay on my books whenever you want back in.\n\nGizzlo", 0, {});
+        CharacterDatabase.CommitTransaction(trans);
+        PutMember(p, m);
+        LOG_INFO("module", "mod-tofu-exchange: {} ({}): {} membership ended (canceled) after {} weeks.", player->GetName(), m.guid, info.logName, m.weeksPaid);
     }
 
     // The core's repair cost for one item (Player::DurabilityRepair), or 0 when it has no durability lost.
@@ -518,7 +514,7 @@ namespace TofuExchange::Club
         if (m.periodEnd > Now())
             return;
 
-        if (!Pay(player, p, m, Now(), false))
+        if (!Pay(player, p, m, false))
         {
             Conf conf = GetConf();
             Whisper(player, creature, "Come back when your purse is heavier, friend. The fee is " + Money(conf.product[p].premiumGold[BracketOf(player->GetLevel())] * 10000) + ".");

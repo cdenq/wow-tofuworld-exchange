@@ -54,7 +54,7 @@ TofuExchange.Bond.VentureCo.DefaultChance = 50
 ###################################################################################################
 # Coinwhistle Repair Rebate Club (Gizzlo's weekly membership; src/tofu_exchange_membership.cpp)
 #
-# Joining takes the week's premium; every repair (own gold or guild bank) is mailed back right away, up to the week's cap (none by default). The premium is taken again at each 7-day deadline until the character cancels or cannot pay. Brackets by character level at payment: 1to29, 30to59, 60to69, 70to79, 80. Amounts in whole gold.
+# Joining takes the week's premium; every repair (own gold or guild bank) is mailed back right away, up to the week's cap (none by default). The premium is taken again at each 7-day deadline until the character cancels or cannot pay; a deadline that passes while the character is offline is paid once at the next login, which starts a new week. Brackets by character level at payment: 1to29, 30to59, 60to69, 70to79, 80. Amounts in whole gold.
 # While the club is off (either switch 0), Gizzlo hides it, repairs are not rebated, and no premium is taken; deadlines that pass in that time are handled when it is turned back on.
 ###################################################################################################
 
