@@ -659,6 +659,31 @@ namespace TofuExchange::Club
         auto it = sMembers[P_ASSURANCE].find(player->GetGUID().GetCounter());
         return it != sMembers[P_ASSURANCE].end() && it->second.periodEnd > Now();
     }
+
+    std::vector<Subscription> Subscriptions(uint32 guid, uint8 level)
+    {
+        std::vector<Subscription> out;
+        if (!sRows.load())
+            return out;
+        uint32 now = Now();
+        std::lock_guard<std::mutex> guard(sLock);
+        if (!sConf.exchangeEnable)
+            return out;
+        for (uint32 p = 0; p < PRODUCTS; ++p)
+        {
+            if (!sConf.product[p].enable)
+                continue;
+            auto it = sMembers[p].find(guid);
+            if (it == sMembers[p].end() || !it->second.periodEnd)
+                continue;
+            Member const& m = it->second;
+            bool running = m.periodEnd > now;
+            if (!m.autorenew && !running)              // canceled and run out; the row closes at the next login
+                continue;
+            out.push_back({ ProductId(p), m.autorenew ? sConf.product[p].premiumGold[BracketOf(level)] * 10000 : 0, running ? m.periodEnd - now : 0, m.autorenew });
+        }
+        return out;
+    }
 }
 
 using namespace TofuExchange::Club;

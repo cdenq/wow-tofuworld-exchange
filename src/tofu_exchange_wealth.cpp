@@ -10,13 +10,15 @@
  *   S <id> <asOf> <members> <bankGold> <bankGoods> <bankNotes> <bankCerts>   start of a snapshot
  *   C <id> <name> <account> <gold> <keep> <goods> <notes> <certs> <auctions> <aucStored> <aucProjected> <letters> <mailGold> <debt>   one per counted character; keep is -1 when the character has no enabled Jamba keep; debt is the Blackwater loan still owed
  *   B <id> <name> <term> <face> <ev> <secondsLeft>   one per unmatured bond (name "-" for the guild bank)
- *   E <id> <rows>   end; rows counts the C and B rows
+ *   M <id> <name> <product> <due> <secondsLeft> <renews>   one per membership (Club::Subscriptions); product 1 Repair Rebate Club, 2 Spirit Express; due is the next weekly payment, 0 when canceled; secondsLeft 0 = the week ended while offline, renews at the next login; renews 1 or 0
+ *   E <id> <rows> <memberships>   end; rows counts the C and B rows, memberships the M rows
  *   WAIT <seconds>, NOGUILD   refusals
  * All amounts are copper.
  */
 
 #include "tofu_exchange.h"
 #include "tofu_exchange_loan.h"
+#include "tofu_exchange_membership.h"
 #include "tofu_exchange_notes.h"
 
 #include "AuctionHouseMgr.h"
@@ -116,6 +118,7 @@ namespace TofuExchange::Wealth
 
         std::unordered_map<uint32, uint64> money;      // offline gold by guid
         std::unordered_map<uint32, uint32> logoutTime; // by guid
+        std::unordered_map<uint32, uint8> level;       // by guid
         std::vector<OfflineItem> items;
         std::unordered_map<uint32, std::pair<uint32, uint64>> mail;   // guid: letters, gold
         std::unordered_map<uint32, int64> keep;        // guid: keep copper (enabled rows only)
@@ -298,6 +301,7 @@ namespace TofuExchange::Wealth
         std::vector<BondRow> bonds;
         std::unordered_set<uint32> counted;            // guids of counted characters
         std::unordered_set<uint32> online;
+        std::vector<std::string> memberships;          // M rows
 
         for (Member const& member : job->members)
         {
@@ -310,6 +314,9 @@ namespace TofuExchange::Wealth
             nameOf[member.guid] = member.name;
             CharTotals& t = totals[member.guid];
             t.debt = Loan::Outstanding(member.guid);
+            auto level = job->level.find(member.guid);
+            for (Club::Subscription const& sub : Club::Subscriptions(member.guid, player ? player->GetLevel() : level != job->level.end() ? level->second : uint8(1)))
+                memberships.push_back("M " + sid + " " + member.name + " " + std::to_string(sub.product) + " " + std::to_string(sub.due) + " " + std::to_string(sub.secondsLeft) + " " + (sub.renews ? "1" : "0"));
             if (player)
             {
                 online.insert(member.guid);
@@ -394,13 +401,14 @@ namespace TofuExchange::Wealth
             rows.push_back("B " + sid + " " + bond.name + " " + std::to_string(bond.term) + " " + std::to_string(bond.face) + " " + std::to_string(bond.ev) + " " + std::to_string(bond.secondsLeft));
             ++count;
         }
-        rows.push_back("E " + sid + " " + std::to_string(count));
+        rows.insert(rows.end(), memberships.begin(), memberships.end());
+        rows.push_back("E " + sid + " " + std::to_string(count) + " " + std::to_string(memberships.size()));
 
         sCache[job->guildId] = { now, rows };
         for (ObjectGuid const& guid : job->requesters)
             if (Player* player = ObjectAccessor::FindConnectedPlayer(guid))
                 SendRows(player, rows);
-        LOG_DEBUG("module", "mod-tofu-exchange: guild wealth snapshot {} for guild {}: {} characters, {} bonds, {} requester(s).", id, job->guildId, counted.size(), bonds.size(), job->requesters.size());
+        LOG_DEBUG("module", "mod-tofu-exchange: guild wealth snapshot {} for guild {}: {} characters, {} bonds, {} memberships, {} requester(s).", id, job->guildId, counted.size(), bonds.size(), memberships.size(), job->requesters.size());
     }
 
     void Done(std::shared_ptr<Job> const& job)
@@ -438,7 +446,7 @@ namespace TofuExchange::Wealth
 
         job->waiting = sKeepTable ? 5 : 4;
 
-        std::string chars = "SELECT CAST(guid AS UNSIGNED) AS g, CAST(money AS UNSIGNED) AS m, CAST(logout_time AS UNSIGNED) AS t FROM characters WHERE guid IN (" + list + ")";
+        std::string chars = "SELECT CAST(guid AS UNSIGNED) AS g, CAST(money AS UNSIGNED) AS m, CAST(logout_time AS UNSIGNED) AS t, CAST(level AS UNSIGNED) AS l FROM characters WHERE guid IN (" + list + ")";
         sProcessor.AddCallback(CharacterDatabase.AsyncQuery(chars).WithCallback([job](QueryResult result)
         {
             if (result)
@@ -448,6 +456,7 @@ namespace TofuExchange::Wealth
                     uint32 guid = uint32(f[0].Get<uint64>());
                     job->money[guid] = f[1].Get<uint64>();
                     job->logoutTime[guid] = uint32(f[2].Get<uint64>());
+                    job->level[guid] = uint8(f[3].Get<uint64>());
                 } while (result->NextRow());
             Done(job);
         }));

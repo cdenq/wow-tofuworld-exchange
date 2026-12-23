@@ -9,6 +9,8 @@
 
 #include "Define.h"
 
+#include <vector>
+
 class Creature;
 class Player;
 
@@ -25,6 +27,18 @@ namespace TofuExchange::Club
 
     // True while the player's Afterlife Assurance period runs (paid, not yet past its deadline) and the product is on.
     bool AssuranceActive(Player* player);
+
+    // One membership a character holds now, for Guild Wealth Info.
+    struct Subscription
+    {
+        uint32 product = 0;                            // 1 Repair Rebate Club, 2 Spirit Express
+        uint32 due = 0;                                // copper of the next payment at the given level; 0 when canceled
+        uint32 secondsLeft = 0;                        // until the paid week ends; 0 = ended while offline, renews at the next login
+        bool renews = false;                           // false = canceled, runs out
+    };
+
+    // The memberships of a character, online or offline, whose product is on. Lapsed and never-joined products are left out. Safe from any thread.
+    std::vector<Subscription> Subscriptions(uint32 guid, uint8 level);
 }
 
 void AddSC_tofu_exchange_membership();

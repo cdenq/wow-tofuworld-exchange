@@ -142,7 +142,7 @@ TofuExchange.Notes.Enable = 0
 ###################################################################################################
 # Guild Wealth Info, called Wealth in code (src/tofu_exchange_wealth.cpp; client addon addon/TofuWealth)
 #
-# A button on the guild bank frame opens a window with the wealth of every member of the player's guild: bonds and Steamwheedle Doubloons, auction postings, gray items, gold on characters and in the guild bank, and gold in mail.
+# A button on the guild bank frame opens a window with the wealth of every member of the player's guild: bonds and Steamwheedle Doubloons, auction postings, gray items, gold on characters and in the guild bank, and gold in mail, minus loans and the next payment of weekly memberships.
 # The addon asks with ".tofuwealth" on the core's addon command channel and the server answers with hidden addon whispers. Characters on accounts with GM access are not counted.
 # While it is off (either switch 0) the server does not answer, and the addon hides its button.
 ###################################################################################################
