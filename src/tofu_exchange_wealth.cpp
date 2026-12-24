@@ -356,11 +356,12 @@ namespace TofuExchange::Wealth
             AddItem(item.entry, item.count, left, nameOf[item.owner], totals[item.owner], bonds);
         }
 
-        // Auctions, from memory: what each counted character has listed in any of the three houses.
+        // Auctions, from memory: what each counted character has listed in any of the three houses. With AllowTwoSide.Interaction.Auction on, the core returns the one shared (neutral) house for all three IDs, so each house object is read once.
+        std::unordered_set<AuctionHouseObject*> housesRead;
         for (AuctionHouseId house : { AuctionHouseId::Alliance, AuctionHouseId::Horde, AuctionHouseId::Neutral })
         {
             AuctionHouseObject* map = sAuctionMgr->GetAuctionsMapByHouseId(house);
-            if (!map)
+            if (!map || !housesRead.insert(map).second)
                 continue;
             for (auto const& pair : map->GetAuctions())
             {
