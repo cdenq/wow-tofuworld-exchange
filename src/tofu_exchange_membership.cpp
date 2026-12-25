@@ -660,6 +660,18 @@ namespace TofuExchange::Club
         return it != sMembers[P_ASSURANCE].end() && it->second.periodEnd > Now();
     }
 
+    uint32 WeeksPaid(uint32 guid, uint32 product)
+    {
+        if (!sRows.load())
+            return 0;
+        std::lock_guard<std::mutex> guard(sLock);
+        for (uint32 p = 0; p < PRODUCTS; ++p)
+            if (ProductId(p) == product)
+                if (auto it = sMembers[p].find(guid); it != sMembers[p].end())
+                    return it->second.weeksPaid;
+        return 0;
+    }
+
     std::vector<Subscription> Subscriptions(uint32 guid, uint8 level)
     {
         std::vector<Subscription> out;

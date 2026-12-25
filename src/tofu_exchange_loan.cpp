@@ -29,6 +29,11 @@
 #include "WorldScript.h"
 #include "WorldSession.h"
 
+#if __has_include("JournalTofuIsland.h")
+#include "JournalTofuIsland.h"
+#define TOFU_HAS_JOURNAL_ISLAND
+#endif
+
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -68,7 +73,7 @@ namespace TofuExchange::Loan
     std::mutex sLock;                                  // guards sConf, sDebts, and sPaidOff
     Conf sConf;
     std::unordered_map<uint32, Debt> sDebts;           // key: character GUID counter
-    std::unordered_map<uint32, uint32> sPaidOff;       // GUID counter -> copper owed; "Paid in Full" mail waiting for the next update
+    std::unordered_map<uint32, Debt> sPaidOff;         // GUID counter -> the closed loan; its "Paid in Full" mail and achievement wait for the next update
     std::atomic<uint32> sRows{ 0 };                    // open loans
     std::atomic<uint32> sPending{ 0 };                 // waiting mails
     std::atomic<bool> sEnabled{ false };
@@ -170,28 +175,31 @@ namespace TofuExchange::Loan
     {
         sDebts.erase(d.guid);
         sRows = uint32(sDebts.size());
-        sPaidOff[d.guid] = d.owed;
+        sPaidOff[d.guid] = d;
         sPending = uint32(sPaidOff.size());
         CharacterDatabase.Execute("DELETE FROM `tofu_exchange_loan` WHERE `guid` = {}", d.guid);
     }
 
-    // Sends the waiting "Paid in Full" mail, if any.
+    // Sends the waiting "Paid in Full" mail, if any, and reports the paid loan to the Journal's achievements.
     void FlushMail(Player* player)
     {
         uint32 guid = player->GetGUID().GetCounter();
-        uint32 owed = 0;
+        Debt paid;
         {
             std::lock_guard<std::mutex> guard(sLock);
             auto it = sPaidOff.find(guid);
             if (it == sPaidOff.end())
                 return;
-            owed = it->second;
+            paid = it->second;
             sPaidOff.erase(it);
             sPending = uint32(sPaidOff.size());
         }
         CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
-        MailDraft(std::string("Blackwater Lending: Paid in Full"), player->GetName() + ",\n\nThe last of your " + Money(owed) + " is in, and your Blackwater loan is paid in full. Mail, trade, the auction house, and your guild bank are yours again.\n\nNeed another loan? You know where to find me.\n\nYour friend in finance,\nGizzlo").SendMailTo(trans, MailReceiver(player), MailSender(MAIL_CREATURE, NPC_ENTRY), MAIL_CHECK_MASK_NONE, 0);
+        MailDraft(std::string("Blackwater Lending: Paid in Full"), player->GetName() + ",\n\nThe last of your " + Money(paid.owed) + " is in, and your Blackwater loan is paid in full. Mail, trade, the auction house, and your guild bank are yours again.\n\nNeed another loan? You know where to find me.\n\nYour friend in finance,\nGizzlo").SendMailTo(trans, MailReceiver(player), MailSender(MAIL_CREATURE, NPC_ENTRY), MAIL_CHECK_MASK_NONE, 0);
         CharacterDatabase.CommitTransaction(trans);
+#ifdef TOFU_HAS_JOURNAL_ISLAND
+        Journal::Island::OnLoanRepaid(player, paid.principal);
+#endif
     }
 
     // OnPlayerMoneyChanged: takes positive amounts for the loan first.
@@ -307,6 +315,9 @@ namespace TofuExchange::Loan
         }
         Whisper(player, creature, "Pleasure doing business, $n! You owe the Raiders " + Money(d.owed) + ". Every copper that comes your way comes to me until it's paid.");
         LOG_INFO("module", "mod-tofu-exchange: {} ({}): loan of {} taken, owes {}.", player->GetName(), guid, Money(principal), Money(d.owed));
+#ifdef TOFU_HAS_JOURNAL_ISLAND
+        Journal::Island::OnLoanTaken(player);
+#endif
     }
 
     void Repay(Player* player, Creature* creature)

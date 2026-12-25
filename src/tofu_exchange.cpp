@@ -38,6 +38,11 @@
 #include "WorldScript.h"
 #include "WorldSession.h"
 
+#if __has_include("JournalTofuIsland.h")
+#include "JournalTofuIsland.h"
+#define TOFU_HAS_JOURNAL_ISLAND
+#endif
+
 #include <array>
 #include <atomic>
 #include <mutex>
@@ -623,7 +628,14 @@ private:
         sPendingCount -= uint32(mine.size());
 
         for (Pending const& pending : mine)
+        {
             Deliver(player, pending, forceMail);
+#ifdef TOFU_HAS_JOURNAL_ISLAND
+            uint32 term = 0, amount = 0;
+            if (DecodeUnmatured(pending.source, term, amount))
+                Journal::Island::OnBondEnded(player, term, amount, pending.outcome == OUTCOME_FULL ? Journal::Island::BondResult::FULL : pending.outcome == OUTCOME_DEFAULTED ? Journal::Island::BondResult::DEFAULTED : Journal::Island::BondResult::WORTHLESS);
+#endif
+        }
     }
 };
 

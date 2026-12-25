@@ -28,6 +28,9 @@ namespace TofuExchange::Club
     // True while the player's Afterlife Assurance period runs (paid, not yet past its deadline) and the product is on.
     bool AssuranceActive(Player* player);
 
+    // Lifetime weeks a character has paid for a product (1 Repair Rebate Club, 2 Spirit Express), lapsed memberships included; for mod-forever-journal's achievements. Safe from any thread.
+    uint32 WeeksPaid(uint32 guid, uint32 product);
+
     // One membership a character holds now, for Guild Wealth Info.
     struct Subscription
     {
