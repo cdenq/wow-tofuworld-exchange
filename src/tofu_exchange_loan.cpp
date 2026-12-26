@@ -6,6 +6,7 @@
  * Restrictions while a loan is open: no sending or returning mail (OnPlayerCanSendMail), no cash-on-delivery mail to the borrower (the same hook, at the sender), no trade on either side (OnPlayerCanInitTrade), no auction window or bids (MiscScript::CanSendAuctionHello, OnPlayerCanPlaceAuctionBid), no gold into a guild bank (GuildScript::OnMemberDepositMoney sets the amount to 0 before the transfer). The core has no hook on opening the mailbox or paying a COD mail, so Gizzlo also refuses to lend while a COD mail waits in the borrower's mailbox.
  * Paid off: the row is deleted, the restrictions lift at once, and a "Paid in Full" mail is sent on the character's next update (not from inside ModifyMoney).
  * State: acore_characters.tofu_exchange_loan, loaded once at startup into memory (after deleting rows of characters that no longer exist) and written on every change. Rows are deleted with the character (OnPlayerDeleteFromDB), because the core reuses character GUIDs. Bots never talk to Gizzlo, so they never have a row; every hook leaves after one atomic check.
+ * Achievements: every payment is reported to mod-forever-journal (Journal::Island::OnLoanPayment).
  * While TofuExchange.Enable or TofuExchange.Loan.Enable is 0, loans are frozen: no page, no collection, no restrictions; open loans resume when it is turned back on.
  */
 
@@ -73,7 +74,7 @@ namespace TofuExchange::Loan
     std::mutex sLock;                                  // guards sConf, sDebts, and sPaidOff
     Conf sConf;
     std::unordered_map<uint32, Debt> sDebts;           // key: character GUID counter
-    std::unordered_map<uint32, Debt> sPaidOff;         // GUID counter -> the closed loan; its "Paid in Full" mail and achievement wait for the next update
+    std::unordered_map<uint32, Debt> sPaidOff;         // GUID counter -> the closed loan; its "Paid in Full" mail waits for the next update
     std::atomic<uint32> sRows{ 0 };                    // open loans
     std::atomic<uint32> sPending{ 0 };                 // waiting mails
     std::atomic<bool> sEnabled{ false };
@@ -180,7 +181,7 @@ namespace TofuExchange::Loan
         CharacterDatabase.Execute("DELETE FROM `tofu_exchange_loan` WHERE `guid` = {}", d.guid);
     }
 
-    // Sends the waiting "Paid in Full" mail, if any, and reports the paid loan to the Journal's achievements.
+    // Sends the waiting "Paid in Full" mail, if any.
     void FlushMail(Player* player)
     {
         uint32 guid = player->GetGUID().GetCounter();
@@ -197,8 +198,13 @@ namespace TofuExchange::Loan
         CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
         MailDraft(std::string("Blackwater Lending: Paid in Full"), player->GetName() + ",\n\nThe last of your " + Money(paid.owed) + " is in, and your Blackwater loan is paid in full. Mail, trade, the auction house, and your guild bank are yours again.\n\nNeed another loan? You know where to find me.\n\nYour friend in finance,\nGizzlo").SendMailTo(trans, MailReceiver(player), MailSender(MAIL_CREATURE, NPC_ENTRY), MAIL_CHECK_MASK_NONE, 0);
         CharacterDatabase.CommitTransaction(trans);
+    }
+
+    // Tells the Journal's achievements of a payment. It only counts it there, so this is safe inside ModifyMoney.
+    void ReportPayment([[maybe_unused]] Player* player, [[maybe_unused]] uint32 copper)
+    {
 #ifdef TOFU_HAS_JOURNAL_ISLAND
-        Journal::Island::OnLoanRepaid(player, paid.principal);
+        Journal::Island::OnLoanPayment(player, copper);
 #endif
     }
 
@@ -230,6 +236,7 @@ namespace TofuExchange::Loan
                 CharacterDatabase.Execute("UPDATE `tofu_exchange_loan` SET `left_copper` = {} WHERE `guid` = {}", left, guid);
         }
         amount -= int32(taken);
+        ReportPayment(player, taken);
 
         if (paidOff)
         {
@@ -342,6 +349,7 @@ namespace TofuExchange::Loan
         }
         // Taking gold is a negative amount, which the collection hook ignores.
         player->ModifyMoney(-int32(pay));
+        ReportPayment(player, pay);
         CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
         player->SaveGoldToDB(trans);
         if (left)
